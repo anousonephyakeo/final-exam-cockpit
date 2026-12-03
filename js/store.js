@@ -12,6 +12,9 @@
   var RETRY_MIN_MS = 800;
   var RETRY_SPREAD_MS = 1200;
   var MAX_COUNT = 9999;
+  /* A clock may run a day fast. A timestamp later than that is not believed. */
+  var CLOCK_SLACK_MS = 24 * 60 * 60 * 1000;
+  var MAX_DAYS = 400;
   var MAX_POINTS = 12;
   var MAX_BOX = schedule.INTERVALS.length;
   var MODE = Object.freeze({
@@ -51,7 +54,7 @@
     return Object.keys(seen).map(Number).sort(function (a, b) { return a - b; });
   }
 
-  function cleanRecord(raw) {
+  function cleanRecord(raw, latest) {
     if (!raw || typeof raw !== "object") return null;
     return {
       m: cleanMisses(raw.m),
@@ -62,26 +65,31 @@
       first: cleanDate(raw.first),
       last: cleanDate(raw.last),
       due: cleanDate(raw.due),
-      t: cleanInt(raw.t, 0, Number.MAX_SAFE_INTEGER)
+      t: cleanInt(raw.t, 0, latest)
     };
   }
 
-  /** Keep only well-formed records for known items. Stored data is never trusted. */
-  function sanitize(raw, knownIds) {
+  /**
+   * Keep only well-formed records for known items. Stored data is never trusted.
+   * Timestamps are capped just after `now`: a start-over mark far in the future would
+   * otherwise erase every rating made before that date, for good.
+   */
+  function sanitize(raw, knownIds, now) {
+    var latest = (typeof now === "number" ? now : Date.now()) + CLOCK_SLACK_MS;
     var source = raw && typeof raw === "object" ? raw : {};
     var rawItems = source.items && typeof source.items === "object" ? source.items : {};
     var rawDays = source.days && typeof source.days === "object" ? source.days : {};
     var items = {};
     knownIds.forEach(function (id) {
-      var record = cleanRecord(rawItems[id]);
+      var record = cleanRecord(rawItems[id], latest);
       if (record) items[id] = record;
     });
     var days = {};
-    Object.keys(rawDays).forEach(function (iso) {
+    Object.keys(rawDays).filter(schedule.isIso).sort().slice(-MAX_DAYS).forEach(function (iso) {
       var count = cleanInt(rawDays[iso], 0, MAX_COUNT);
-      if (schedule.isIso(iso) && count > 0) days[iso] = count;
+      if (count > 0) days[iso] = count;
     });
-    return { v: 1, r: cleanInt(source.r, 0, Number.MAX_SAFE_INTEGER), items: items, days: days };
+    return { v: 1, r: cleanInt(source.r, 0, latest), items: items, days: days };
   }
 
   function unionKeys(a, b) {
@@ -243,14 +251,19 @@
       var snapshot = canonical(state);
       if (!ref || snapshot === lastWritten) return Promise.resolve();
       return ref.set({ v: 1, r: state.r || 0, items: state.items, days: state.days }).then(
-        function () { lastWritten = snapshot; },
+        function () {
+          lastWritten = snapshot;
+          if (mode === MODE.UNREACHABLE) setMode(MODE.CLOUD);
+        },
         function (error) {
           if (error && error.code === "unavailable" && !isRetry) {
             return wait(RETRY_MIN_MS + Math.random() * RETRY_SPREAD_MS).then(function () {
               return writeLatest(true);
             });
           }
-          stopCloud();
+          /* A busy or unreachable service is tried again with the next change; a refusal ends syncing. */
+          if (error && error.code === "unavailable") setMode(MODE.UNREACHABLE);
+          else stopCloud();
           return undefined;
         }
       );

@@ -222,6 +222,20 @@ check("store: sanitize, merge, say, correction and misses", () => {
   assert.deepStrictEqual(clean.items["I-01"].m, [0, 2], "misses are cleaned");
   assert.deepStrictEqual(clean.days, { "2026-12-02": 2 });
   assert.deepStrictEqual(st.sanitize("junk", ids), st.emptyState());
+  const noon = new Date(2026, 11, 3, 12).getTime();
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const poisoned = st.sanitize({ r: Number.MAX_SAFE_INTEGER, items: { "I-01": { n: 1, lvl: 3, t: 8.64e15 + 5 } }, days: {} }, ids, noon);
+  assert.deepStrictEqual([poisoned.r, poisoned.items["I-01"].t], [noon + DAY_MS, noon + DAY_MS], "timestamps from the far future are pulled back");
+  const mine = st.withSay(st.emptyState(), "I-02", 3, "2026-12-03", noon, []);
+  const afterPoison = st.merge(mine, poisoned);
+  const again = st.withSay(afterPoison, "I-02", 3, "2026-12-05", noon + 2 * DAY_MS, []);
+  const reloaded = st.sanitize(JSON.parse(JSON.stringify(again)), ids, noon + 2 * DAY_MS);
+  assert.strictEqual(st.merge(reloaded, poisoned).items["I-02"].lvl, 3, "ratings made after a bad start-over mark are kept");
+  assert.deepStrictEqual(Object.keys(st.merge(reloaded, poisoned).days), ["2026-12-05"]);
+  const manyDays = {};
+  for (let year = 1000; year < 1500; year += 1) manyDays[year + "-01-01"] = 1;
+  const kept = Object.keys(st.sanitize({ days: manyDays }, ids).days);
+  assert.deepStrictEqual([kept.length, kept[0], kept[kept.length - 1]], [400, "1100-01-01", "1499-01-01"], "only the latest 400 days are kept");
   assert.deepStrictEqual(st.sanitize({ items: { "I-02": { n: 1, lvl: 2 } } }, ids).items["I-02"].m, [], "old records gain an empty miss list");
   let a = st.withSay(st.emptyState(), "I-01", 3, "2026-12-02", 100, []);
   assert.strictEqual(a.days["2026-12-02"], 1);
@@ -380,6 +394,17 @@ async function remoteChecks() {
   await assert.rejects(ref.get(), (error) => error.code === "unavailable");
   reply = { status: 403, body: null };
   await assert.rejects(ref.set(state), (error) => error.code === "refused");
+  reply = { status: 429, body: null };
+  await assert.rejects(ref.set(state), (error) => error.code === "unavailable", "a full quota is temporary");
+  const online = globalThis.fetch;
+  globalThis.fetch = () => Promise.reject(new TypeError("offline"));
+  await assert.rejects(ref.get(), (error) => error.code === "unavailable", "being offline is temporary");
+  globalThis.fetch = online;
+  reply = { status: 404, body: null };
+  assert.strictEqual(await remote.has(codes[1]), false, "a code nobody saved under is unknown");
+  reply = { status: 200, body: wire };
+  assert.strictEqual(await remote.has(codes[1]), true);
+  assert.strictEqual(await remote.has("too-short"), false);
   results.push("sync document: read, write, missing, damaged, refused");
 }
 

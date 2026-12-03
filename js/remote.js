@@ -12,6 +12,8 @@
   var POLL_MS = 45000;
   var HTTP_NOT_FOUND = 404;
   var HTTP_SERVER_ERROR = 500;
+  var HTTP_TOO_MANY = 429;
+  var NO_ANSWER = 0;
 
   function isConfigured() {
     return Boolean(config.projectId && config.apiKey) && typeof root.fetch === "function";
@@ -54,8 +56,14 @@
 
   function failure(status) {
     var error = new Error("sync request failed with status " + status);
-    error.code = status >= HTTP_SERVER_ERROR ? "unavailable" : "refused";
+    var isTemporary = status === NO_ANSWER || status === HTTP_TOO_MANY || status >= HTTP_SERVER_ERROR;
+    error.code = isTemporary ? "unavailable" : "refused";
     return error;
+  }
+
+  /** A request that never got an answer (offline, blocked) counts as temporary, like a busy server. */
+  function request(url, options) {
+    return root.fetch(url, options).catch(function () { throw failure(NO_ANSWER); });
   }
 
   function snapshotFrom(body) {
@@ -69,7 +77,7 @@
   function documentFor(code) {
     var url = documentUrl(code);
     function get() {
-      return root.fetch(url).then(function (response) {
+      return request(url).then(function (response) {
         if (response.status === HTTP_NOT_FOUND) return snapshotFrom(null);
         if (!response.ok) throw failure(response.status);
         return response.json().then(snapshotFrom);
@@ -77,7 +85,7 @@
     }
     function set(value) {
       var body = JSON.stringify({ fields: { json: { stringValue: JSON.stringify(value) } } });
-      return root.fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: body })
+      return request(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: body })
         .then(function (response) { if (!response.ok) throw failure(response.status); });
     }
     /* No live channel here, so look again every so often while the page is visible. */
@@ -88,6 +96,12 @@
       }, POLL_MS);
     }
     return { get: get, set: set, onSnapshot: onSnapshot };
+  }
+
+  /** Resolves true when a deck is already stored under this code. */
+  function has(code) {
+    if (!isConfigured() || !isValidCode(code)) return Promise.resolve(false);
+    return documentFor(code).get().then(function (snap) { return snap.exists; });
   }
 
   /** Resolves to the sync document, or null when sync is off or not set up. */
@@ -102,6 +116,7 @@
     readCode: readCode,
     writeCode: writeCode,
     newCode: newCode,
+    has: has,
     open: open
   });
 })(typeof window !== "undefined" ? window : globalThis);

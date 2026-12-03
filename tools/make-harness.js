@@ -4,6 +4,7 @@
      ?click=sel|sel         click these selectors in order after load
      ?gallery=1..4          replace the view with a quarter of all pictures
      ?scroll=N              scroll down N pixels at the end
+     ?type=sel=text         put text into a field before the clicks
      ?sync=1                pretend a sync database is set up (requests stay in memory)
    Usage: node tools/make-harness.js */
 "use strict";
@@ -77,6 +78,9 @@ const AFTER = `<script>
   }
   window.addEventListener("load", function () {
     if (q.get("gallery")) gallery(Number(q.get("gallery")));
+    var typed = (q.get("type") || "").split("=");
+    var field = typed.length === 2 ? document.querySelector(typed[0]) : null;
+    if (field) field.value = typed[1];
     var clicks = (q.get("click") || "").split("|").filter(Boolean);
     clicks.forEach(function (sel, i) {
       setTimeout(function () { var el = document.querySelector(sel); if (el) el.click(); else console.log("no match: " + sel); }, 150 + i * 150);

@@ -62,7 +62,7 @@
     return { a: null, b: null, prepMin: prepMin, favourWeak: favourWeak, prep: timers.freshPrep(prepMin), speak: timers.freshSpeak() };
   }
 
-  var uiState = { cold: false, filter: "all", play: null, mock: freshMock(DEFAULT_PREP_MIN, true), confirm: "", notice: "", syncError: "" };
+  var uiState = { cold: false, filter: "all", play: null, mock: freshMock(DEFAULT_PREP_MIN, true), confirm: "", notice: "", syncError: "", syncTyped: "", syncBusy: false };
   var lastScreenKey = "";
   var ticker = null;
   var noticeIsFresh = false;
@@ -261,6 +261,7 @@
     var remote = ZV.remote;
     if (!remote || !remote.isConfigured() || (root.claude && root.claude.use)) return null;
     var code = remote.readCode();
+    var problem = uiState.syncError ? h("p", { "class": "sync-error", role: "alert", text: uiState.syncError }) : null;
     if (code) {
       return h("div", { "class": "sync" }, [
         h("p", {}, ["Your sync code: ", h("code", { id: "sync-code", text: code })]),
@@ -268,18 +269,19 @@
         h("div", { "class": "btn-row" }, [
           ZV.ui.button("Copy the code", "sync-copy", { id: "sync-copy" }),
           ZV.ui.button("Stop syncing here", "sync-off", { kind: "btn-quiet", id: "sync-off" })
-        ])
+        ]),
+        problem
       ]);
     }
     return h("div", { "class": "sync" }, [
       h("p", { text: "Progress stays on this device. Turn on sync to share it between phone and laptop." }),
       h("div", { "class": "btn-row" }, ZV.ui.button("Turn on sync", "sync-new", { id: "sync-new" })),
-      h("label", { "for": "sync-input", text: "Already have a code from another device?" }),
+      h("label", { "for": "sync-input", text: "Already have a code from another device? Type it here. What you did on this device is added to it." }),
       h("div", { "class": "btn-row" }, [
-        h("input", { type: "text", id: "sync-input", autocomplete: "off", spellcheck: "false", maxlength: "40" }),
+        h("input", { type: "text", id: "sync-input", autocomplete: "off", spellcheck: "false", maxlength: "40", value: uiState.syncTyped }),
         ZV.ui.button("Use this code", "sync-use", { id: "sync-use" })
       ]),
-      uiState.syncError ? h("p", { "class": "sync-error", role: "alert", text: uiState.syncError }) : null
+      uiState.syncBusy ? h("p", { "class": "small", role: "status", text: "Checking the code." }) : problem
     ]);
   }
 
@@ -287,6 +289,25 @@
   function setSyncCode(code) {
     if (ZV.remote.writeCode(code)) root.location.reload();
     else setUi({ syncError: "This browser will not store the code. Sync stays off here." });
+  }
+
+  /** A typed code must belong to a deck that exists, or a typing slip would quietly start an empty one. */
+  function useTypedCode(typed) {
+    if (uiState.syncBusy) return;
+    if (!ZV.remote.isValidCode(typed)) {
+      setUi({ syncTyped: typed, syncError: "That does not look like a sync code. Copy it again from your other device." });
+      return;
+    }
+    setUi({ syncTyped: typed, syncBusy: true, syncError: "" });
+    ZV.remote.has(typed).then(
+      function (isKnown) {
+        if (isKnown) setSyncCode(typed);
+        else setUi({ syncBusy: false, syncError: "No deck is saved under this code. Check it against your other device." });
+      },
+      function () {
+        setUi({ syncBusy: false, syncError: "The sync service did not answer. Check your connection and try again." });
+      }
+    );
   }
 
   function footTools() {
@@ -402,11 +423,7 @@
     "reset-all": startOver,
     "sync-new": function () { setSyncCode(ZV.remote.newCode()); },
     "sync-off": function () { setSyncCode(""); },
-    "sync-use": function () {
-      var typed = (doc.getElementById("sync-input").value || "").trim();
-      if (ZV.remote.isValidCode(typed)) setSyncCode(typed);
-      else setUi({ syncError: "That does not look like a sync code. It is 24 letters and digits." });
-    },
+    "sync-use": function () { useTypedCode((doc.getElementById("sync-input").value || "").trim()); },
     "sync-copy": function () {
       var code = ZV.remote.readCode();
       if (root.navigator.clipboard) root.navigator.clipboard.writeText(code).catch(function () { /* the code is on screen to copy by hand */ });
