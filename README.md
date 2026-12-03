@@ -5,7 +5,8 @@ pictures, a skeleton answer, two videos and a spaced repetition schedule. Plain 
 
 - Open `index.html` through any static web server.
 - Run the checks with `node test/check.js`.
-- `tools/page-fragment.html` is the same page without the document shell.
+- The page is written in `tools/page-fragment.html`. After changing it, or any script or stylesheet, run `node tools/make-page.js` to rebuild `index.html`.
+- `firestore.rules` holds the database rules for sync. Deploy them with `firebase deploy --only firestore:rules`.
 
 Progress is saved in the browser. With a Firebase project set in `js/sync-config.js` it can also sync
 between devices through a private sync code.

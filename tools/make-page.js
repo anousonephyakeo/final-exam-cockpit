@@ -2,6 +2,7 @@
    tools/page-fragment.html, which is the page the way the Claude artifact publishes it.
    Usage: node tools/make-page.js */
 "use strict";
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
@@ -29,10 +30,19 @@ const ICON = "data:image/svg+xml," + encodeURIComponent(
   "<path d='M16 10l2 4.2 4.5.6-3.3 3.1.8 4.5-4-2.2-4 2.2.8-4.5-3.3-3.1 4.5-.6z' fill='#1a1a1a'/></svg>"
 );
 
+/* Each local script and stylesheet carries a mark made from its content, so a browser never
+   mixes a new file with an old cached one after an update. */
+const LOCAL_FILE = /(src|href)="((?:js|css|data)\/[\w.-]+)"/g;
+const MARK_LENGTH = 10;
+function withMark(match, attribute, file) {
+  const mark = crypto.createHash("sha256").update(fs.readFileSync(path.join(base, file))).digest("hex").slice(0, MARK_LENGTH);
+  return attribute + "=\"" + file + "?v=" + mark + "\"";
+}
+
 const cut = fragment.indexOf(BODY_START);
 if (cut < 0) throw new Error("page-fragment.html has no header to split on");
-const head = fragment.slice(0, cut).replace(ARTIFACT_ONLY, "").trim();
-const body = fragment.slice(cut).trim();
+const head = fragment.slice(0, cut).replace(ARTIFACT_ONLY, "").replace(LOCAL_FILE, withMark).trim();
+const body = fragment.slice(cut).replace(LOCAL_FILE, withMark).trim();
 
 const page = [
   "<!doctype html>",
