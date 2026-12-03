@@ -91,7 +91,7 @@
     var realKind = kind || (schedule.isLearned(record) ? "again" : "new");
     return {
       id: id, kind: realKind, back: back,
-      screens: playKit.screensFor(lookup[id], realKind, (DATA.visuals[id] || []).length),
+      screens: playKit.screensFor(lookup[id], realKind, (DATA.visuals[id] || []).length, Boolean((DATA.cases || {})[id])),
       at: 0, missed: {}, flipped: {}, startedAt: Date.now(), speak: timers.freshSpeak(), result: null
     };
   }

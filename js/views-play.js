@@ -24,15 +24,17 @@
     again: { text: "This card is back", icon: "loop" }
   });
   var NEXT_LABEL = Object.freeze({
-    guess: "I said my guess", root: "Next", picture: "Next", point: "Next", example: "Next",
+    guess: "I said my guess", root: "Next", picture: "Next", point: "Next", "case": "Next", example: "Next",
     draw: "I drew it. Start speaking", brief: "Start speaking", say: "Done. Check me"
   });
 
   /** The screens of one play, in order. */
-  function screensFor(item, kind, pictureCount) {
+  function screensFor(item, kind, pictureCount, hasCase) {
     if (kind === "check") return ["check", "done"];
     if (kind === "again") return ["brief", "say", "check", "done"];
     var screens = ["guess", "root"];
+    /* The story from the player's own field comes first: something concrete to hang the theory on. */
+    if (hasCase) screens.push("case");
     for (var picture = 1; picture < pictureCount; picture += 1) screens.push("picture-" + picture);
     item.say.forEach(function (_pair, index) { screens.push("point-" + index); });
     screens.push("example");
@@ -120,12 +122,24 @@
     ];
   }
 
+  /** The same idea as a story from the player's own field. */
+  function caseScreen(ctx) {
+    var entry = ctx.model.data.cases[ctx.item.id];
+    return [
+      stepName("build"),
+      h("p", { "class": "label", text: "In tech and security" }),
+      h("h1", { "class": "screen-title", text: entry.name }),
+      h("p", { "class": "point-text", text: entry.text }),
+      ui.caseLink(entry)
+    ];
+  }
+
   function exampleScreen(ctx) {
     return [
       stepName("build"),
-      h("h1", { "class": "screen-title", text: "An example" }),
+      h("h1", { "class": "screen-title", text: "The textbook example" }),
       h("p", { "class": "point-text", text: ctx.item.eg }),
-      tip("Now picture the same thing in your own company. Your own example is the one you will remember.")
+      tip("At the exam, give this one first, then add the tech case. Two examples from two worlds show you understand the idea.")
     ];
   }
 
@@ -271,7 +285,7 @@
   }
 
   var SCREENS = Object.freeze({
-    guess: guessScreen, root: rootScreen, picture: pictureScreen, point: pointScreen, example: exampleScreen,
+    guess: guessScreen, root: rootScreen, picture: pictureScreen, point: pointScreen, "case": caseScreen, example: exampleScreen,
     ask: askScreen, draw: drawScreen, brief: briefScreen, say: sayScreen, check: checkScreen, done: doneScreen
   });
 

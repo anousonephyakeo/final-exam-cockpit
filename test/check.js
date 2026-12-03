@@ -6,7 +6,7 @@ const path = require("path");
 const base = path.join(__dirname, "..");
 [
   "data/rooms.js", "data/method.js", "data/act1.js", "data/act2.js", "data/act3.js",
-  "data/act4.js", "data/act5.js", "data/visuals-a.js", "data/visuals-b.js", "data/learn.js", "data/covers.js",
+  "data/act4.js", "data/act5.js", "data/visuals-a.js", "data/visuals-b.js", "data/learn.js", "data/covers.js", "data/cases.js",
   "js/schedule.js", "js/progress.js", "js/timers.js", "js/store.js", "js/visual-spec.js"
 ].forEach((file) => require(path.join(base, file)));
 
@@ -296,6 +296,19 @@ check("store: starting over and resetting one card", () => {
   assert.strictEqual(st.merge(one, old).items["I-01"].t, at(5, 9), "the reset card is newer than its old record");
   assert.strictEqual(st.withCardReset(ahead, "I-07", at(3, 12)).items["I-07"].t, at(20, 0) + 1, "even when a fast clock stamped the old one");
   assert.strictEqual(s.statusOf(one.items["I-01"]), "new");
+});
+
+check("every card has a tech or security case of a readable size", () => {
+  const ids = DATA.items.map((i) => i.id);
+  assert.deepStrictEqual(Object.keys(DATA.cases).sort(), ids.slice().sort());
+  ids.forEach((id) => {
+    const entry = DATA.cases[id];
+    assert.deepStrictEqual(Object.keys(entry), ["name", "text", "link"], id);
+    assert.ok(entry.name.length >= 10 && entry.name.length <= 50, id + " name is " + entry.name.length);
+    assert.ok(entry.text.length >= 150 && entry.text.length <= 330, id + " text is " + entry.text.length);
+    assert.ok(entry.link.length >= 60 && entry.link.length <= 210, id + " link is " + entry.link.length);
+    assert.ok(!/[\u2013\u2014]/.test(entry.name + entry.text + entry.link), id + " has a dash");
+  });
 });
 
 check("timers", () => {

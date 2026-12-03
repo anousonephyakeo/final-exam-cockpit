@@ -1,7 +1,7 @@
 # Final Exam Cockpit
 
 A study deck for an oral final exam in business administration: 40 cards, each with a root idea,
-pictures, a skeleton answer, two videos and a spaced repetition schedule. Plain HTML, CSS and JavaScript, no build step.
+a case from tech or cybersecurity, pictures, a skeleton answer, two videos and a spaced repetition schedule. Plain HTML, CSS and JavaScript, no build step.
 
 - Open `index.html` through any static web server.
 - Run the checks with `node test/check.js`.

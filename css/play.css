@@ -63,6 +63,15 @@
 .screen-title { font-size: var(--fs-5); font-weight: 800; }
 .q-text { font-family: var(--font-display); font-size: var(--fs-3); font-weight: 600; line-height: 1.3; }
 .tip { max-width: var(--measure); color: var(--ink-2); }
+.case-link {
+  max-width: var(--measure);
+  padding: var(--sp-3) var(--sp-4);
+  border: 2px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--felt);
+}
+.case-link b { color: var(--suit-deep); }
+.case-name { font-family: var(--font-display); font-size: var(--fs-3); font-weight: 700; line-height: 1.25; }
 .root-card {
   display: grid;
   gap: var(--sp-2);

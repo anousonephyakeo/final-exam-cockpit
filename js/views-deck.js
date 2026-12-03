@@ -113,6 +113,16 @@
     return h("section", { "class": "section" }, [h("h2", { "class": "h-block", text: title }), children]);
   }
 
+  function caseSection(model, id) {
+    var entry = (model.data.cases || {})[id];
+    if (!entry) return null;
+    return section("In tech and security", [
+      h("h3", { "class": "case-name", text: entry.name }),
+      h("p", { text: entry.text }),
+      ui.caseLink(entry)
+    ]);
+  }
+
   function watchSection(model, id) {
     var list = ui.watchList((model.data.learn || {})[id]);
     if (!list) return null;
@@ -151,13 +161,14 @@
         h("p", { "class": "label", text: "The root idea" }),
         h("p", { "class": "root-text", text: item.root })
       ]),
+      caseSection(model, id),
       pictures,
       watchSection(model, id),
       section("The skeleton", [
         hasMisses ? h("p", { "class": "muted small", text: "The numbers marked in red are the points you missed last time." }) : null,
         sayList(item, record)
       ]),
-      section("An example", h("p", { text: item.eg })),
+      section("The textbook example", h("p", { text: item.eg })),
       section("The committee may ask", h("div", { "class": "ask" }, item.ask.map(function (pair) {
         return h("details", {}, [h("summary", { text: pair[0] }), h("p", { text: pair[1] })]);
       }))),

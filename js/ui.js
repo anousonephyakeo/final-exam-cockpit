@@ -124,6 +124,11 @@
     return h("button", attrs, [opts.icon ? icon(opts.icon) : null, h("span", { text: label }), opts.iconAfter ? icon(opts.iconAfter) : null]);
   }
 
+  /** How a tech or security case ties back to the card's theory. */
+  function caseLink(entry) {
+    return h("p", { "class": "case-link" }, [h("b", { text: "The link to this card: " }), h("span", { text: entry.link })]);
+  }
+
   /** A small card for the deck grid and today's hand. */
   function miniCard(item, ctx) {
     var record = ctx.records[item.id];
@@ -199,6 +204,7 @@
     pips: pips,
     standing: standing,
     button: button,
+    caseLink: caseLink,
     miniCard: miniCard,
     cardTop: cardTop,
     ring: ring,
