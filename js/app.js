@@ -1,0 +1,473 @@
+/* Boot, routing and events. View state is replaced, never edited in place. */
+(function (root) {
+  "use strict";
+  var ZV = root.ZV || {};
+  var DATA = root.ZV_DATA;
+  var doc = root.document;
+
+  var TABS = Object.freeze(["today", "deck", "mock", "method"]);
+  var DEFAULT_PREP_MIN = 20;
+  var TICK_MS = 500;
+  var STATUS_TEXT = Object.freeze({
+    local: "Progress is saved on this device.",
+    connecting: "Progress is saved on this device. Connecting sync.",
+    cloud: "Progress is synced, so phone and laptop match.",
+    unreachable: "Sync is not answering yet. Progress is saved on this device.",
+    memory: "This window cannot store progress. It resets when you close the page."
+  });
+
+  function showLoadError() {
+    var main = doc.getElementById("view");
+    if (main) main.textContent = "The page files did not load completely. Reload the page to try again.";
+  }
+
+  if (!DATA || !DATA.rooms || !DATA.method || !DATA.visuals || !ZV.playView || !ZV.deckView || !ZV.mockView || !ZV.createStore) {
+    showLoadError();
+    return;
+  }
+
+  var schedule = ZV.schedule;
+  var progress = ZV.progress;
+  var timers = ZV.timers;
+  var playKit = ZV.playKit;
+  var withKey = ZV.storeInternals.withKey;
+
+  /* ---------- lookups ---------- */
+
+  function orderItems(data) {
+    var byId = {};
+    data.items.forEach(function (item) { byId[item.id] = item; });
+    var ordered = [];
+    data.rooms.forEach(function (room) {
+      room.items.forEach(function (id) { if (byId[id]) ordered.push(byId[id]); });
+    });
+    return ordered;
+  }
+
+  var items = orderItems(DATA);
+  var lookup = {};
+  var indexOf = {};
+  var actOf = {};
+  items.forEach(function (item, index) {
+    lookup[item.id] = item;
+    indexOf[item.id] = index;
+  });
+  DATA.rooms.forEach(function (room) {
+    room.items.forEach(function (id) { actOf[id] = room.act; });
+  });
+
+  /* ---------- state ---------- */
+
+  function freshMock(prepMin, favourWeak) {
+    return { a: null, b: null, prepMin: prepMin, favourWeak: favourWeak, prep: timers.freshPrep(prepMin), speak: timers.freshSpeak() };
+  }
+
+  var uiState = { cold: false, filter: "all", play: null, mock: freshMock(DEFAULT_PREP_MIN, true), confirm: "", notice: "", syncError: "" };
+  var lastScreenKey = "";
+  var ticker = null;
+  var noticeIsFresh = false;
+  var store = ZV.createStore(items.map(function (item) { return item.id; }), render);
+
+  function today() {
+    return schedule.localIso(new Date());
+  }
+
+  function route() {
+    var name = (root.location.hash || "").replace("#", "");
+    var match = /^(play|card)-((?:I|II)-\d\d)$/.exec(name);
+    if (match && lookup[match[2]]) return { view: match[1], id: match[2] };
+    return { view: TABS.indexOf(name) >= 0 ? name : "today", id: "" };
+  }
+
+  function go(name) {
+    if (root.location.hash === "#" + name) render();
+    else root.location.hash = name;
+  }
+
+  /* ---------- playing a card ---------- */
+
+  function newPlay(id, kind, back) {
+    var record = store.getState().items[id];
+    var realKind = kind || (schedule.isLearned(record) ? "again" : "new");
+    return {
+      id: id, kind: realKind, back: back,
+      screens: playKit.screensFor(lookup[id], realKind, (DATA.visuals[id] || []).length),
+      at: 0, missed: {}, flipped: {}, startedAt: Date.now(), speak: timers.freshSpeak(), result: null
+    };
+  }
+
+  function screenType(play) {
+    return playKit.parse(play.screens[play.at]).type;
+  }
+
+  /** The play moved to another screen. The speaking clock runs only on the say screen. */
+  function movedTo(play, at) {
+    var isSay = playKit.parse(play.screens[at]).type === "say";
+    return Object.assign({}, play, { at: at, speak: timers.speakAfter(play.speak, isSay ? "start" : "pause", Date.now()) });
+  }
+
+  function returnPlace() {
+    var here = route();
+    if (here.view === "play") return uiState.play ? uiState.play.back : "today";
+    return here.view === "card" ? "card-" + here.id : here.view;
+  }
+
+  function startPlay(id, kind, back) {
+    if (!lookup[id]) return;
+    uiState = Object.assign({}, uiState, { play: newPlay(id, kind, back || returnPlace()) });
+    go("play-" + id);
+  }
+
+  /** Keep the play in step with the address: opening a play link starts one, leaving ends it. */
+  function syncPlayToRoute() {
+    var here = route();
+    if (here.view !== "play") {
+      if (uiState.play) uiState = Object.assign({}, uiState, { play: null });
+      return;
+    }
+    if (!uiState.play || uiState.play.id !== here.id) {
+      uiState = Object.assign({}, uiState, { play: newPlay(here.id, "", "today") });
+    }
+  }
+
+  function step(delta) {
+    var play = uiState.play;
+    if (!play) return;
+    var at = Math.min(play.screens.length - 1, Math.max(0, play.at + delta));
+    var isDone = playKit.parse(play.screens[at]).type === "done";
+    if (at === play.at || (isDone && !play.result)) return;
+    setUi({ play: movedTo(play, at) });
+  }
+
+  function rate(rating) {
+    var play = uiState.play;
+    if (!play) return;
+    var known = store.getState().items[play.id];
+    var isPractice = progress.countsAsPractice(play.kind, known);
+    if (isPractice) store.say(play.id, rating, today(), playKit.missedList(play));
+    else store.cold(play.id, rating);
+    var record = store.getState().items[play.id];
+    var result = {
+      before: progress.levelOf(known), after: progress.levelOf(record), rating: rating, due: record.due, isFirstLook: !isPractice
+    };
+    setUi({ play: Object.assign({}, movedTo(play, play.screens.length - 1), { result: result }) });
+  }
+
+  function resay() {
+    var play = uiState.play;
+    var at = play ? play.screens.indexOf("say") : -1;
+    if (at < 0) return;
+    var restarted = Object.assign({}, play, { speak: timers.freshSpeak() });
+    setUi({ play: movedTo(restarted, at) });
+  }
+
+  function rebuild() {
+    var play = uiState.play;
+    if (!play) return;
+    var fresh = newPlay(play.id, "new", play.back);
+    setUi({ play: movedTo(fresh, fresh.screens.indexOf("root")) });
+  }
+
+  /* ---------- mock exam ---------- */
+
+  function drawPair() {
+    var records = store.getState().items;
+    var mock = uiState.mock;
+    var a = schedule.drawItem(items, records, "A", mock.favourWeak, Math.random);
+    var b = schedule.drawItem(items, records, "B", mock.favourWeak, Math.random);
+    if (!a || !b) return;
+    setUi({ mock: Object.assign({}, freshMock(mock.prepMin, mock.favourWeak), { a: a.id, b: b.id }) });
+  }
+
+  function timerOp(name, op) {
+    var now = Date.now();
+    var mock = uiState.mock;
+    var patch = name === "prep"
+      ? { prep: timers.prepAfter(mock.prep, op, now) }
+      : { speak: timers.speakAfter(mock.speak, op, now) };
+    setUi({ mock: Object.assign({}, mock, patch) });
+  }
+
+  /* ---------- clocks ---------- */
+
+  function paintClock(element, now) {
+    var kind = element.getAttribute("data-clock");
+    var play = uiState.play;
+    var mock = uiState.mock;
+    if (kind === "elapsed" && play) element.textContent = timers.formatClock(now - play.startedAt);
+    if (kind === "mock-prep") element.textContent = timers.formatClock(timers.prepLeft(mock.prep, now));
+    if (kind === "mock-speak") element.textContent = timers.formatClock(timers.speakElapsed(mock.speak, now));
+    if (kind === "speak" && play) {
+      var spoken = timers.speakElapsed(play.speak, now);
+      var ringElement = element.closest(".ring");
+      element.textContent = timers.formatClock(spoken);
+      if (ringElement) ringElement.style.setProperty("--p", Math.min(1, spoken / playKit.SPEAK_TARGET_MS).toFixed(4));
+    }
+  }
+
+  function paintClocks() {
+    var now = Date.now();
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-clock]"), function (element) { paintClock(element, now); });
+    var mock = uiState.mock;
+    if (mock.prep.endsAt && timers.prepLeft(mock.prep, now) === 0) {
+      setUi({ mock: Object.assign({}, mock, { prep: timers.prepAfter(mock.prep, "pause", now) }) });
+    }
+  }
+
+  function needsTicker() {
+    var here = route();
+    if (here.view === "play" && uiState.play) return screenType(uiState.play) !== "done";
+    return here.view === "mock" && timers.isRunning(uiState.mock.prep, uiState.mock.speak);
+  }
+
+  function syncTicker() {
+    var shouldRun = needsTicker();
+    if (shouldRun && !ticker) ticker = root.setInterval(paintClocks, TICK_MS);
+    if (!shouldRun && ticker) {
+      root.clearInterval(ticker);
+      ticker = null;
+    }
+  }
+
+  /* ---------- rendering ---------- */
+
+  function renderShell(model, here, isPlay) {
+    var days = schedule.daysToExam(model.today);
+    var isSaying = isPlay && screenType(uiState.play) === "say";
+    doc.body.className = (isPlay ? "is-playing" : "") + (isSaying ? " is-saying suit-" + actOf[uiState.play.id] : "");
+    doc.getElementById("stat-streak-n").textContent = String(progress.streak(model.days, model.today));
+    doc.getElementById("stat-days").textContent = days > 0 ? days + " days left" : days === 0 ? "Exam today" : "Exam done";
+    var currentTab = here.view === "card" ? "deck" : here.view;
+    TABS.forEach(function (name) {
+      var link = doc.getElementById("tab-" + name);
+      if (name === currentTab) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    doc.getElementById("sync-note").textContent = STATUS_TEXT[store.getStatus()] || STATUS_TEXT.local;
+    doc.getElementById("foot-status").textContent = uiState.notice;
+    doc.getElementById("foot-tools").replaceChildren(footTools());
+  }
+
+  function focusById(id) {
+    var element = doc.getElementById(id);
+    if (element) element.focus({ preventScroll: true });
+    return Boolean(element);
+  }
+
+  /** Starting over lives in the footer: one quiet button, then a second click to confirm. */
+  /** On its own address the site syncs through a private code. Inside Claude this block is absent. */
+  function syncTools() {
+    var h = ZV.ui.h;
+    var remote = ZV.remote;
+    if (!remote || !remote.isConfigured() || (root.claude && root.claude.use)) return null;
+    var code = remote.readCode();
+    if (code) {
+      return h("div", { "class": "sync" }, [
+        h("p", {}, ["Your sync code: ", h("code", { id: "sync-code", text: code })]),
+        h("p", { text: "Type this code on your other device to share progress. Anyone who has it can change your progress, so keep it private." }),
+        h("div", { "class": "btn-row" }, [
+          ZV.ui.button("Copy the code", "sync-copy", { id: "sync-copy" }),
+          ZV.ui.button("Stop syncing here", "sync-off", { kind: "btn-quiet", id: "sync-off" })
+        ])
+      ]);
+    }
+    return h("div", { "class": "sync" }, [
+      h("p", { text: "Progress stays on this device. Turn on sync to share it between phone and laptop." }),
+      h("div", { "class": "btn-row" }, ZV.ui.button("Turn on sync", "sync-new", { id: "sync-new" })),
+      h("label", { "for": "sync-input", text: "Already have a code from another device?" }),
+      h("div", { "class": "btn-row" }, [
+        h("input", { type: "text", id: "sync-input", autocomplete: "off", spellcheck: "false", maxlength: "40" }),
+        ZV.ui.button("Use this code", "sync-use", { id: "sync-use" })
+      ]),
+      uiState.syncError ? h("p", { "class": "sync-error", role: "alert", text: uiState.syncError }) : null
+    ]);
+  }
+
+  /** A new code takes effect on a fresh start, so the page reloads after any change. */
+  function setSyncCode(code) {
+    if (ZV.remote.writeCode(code)) root.location.reload();
+    else setUi({ syncError: "This browser will not store the code. Sync stays off here." });
+  }
+
+  function footTools() {
+    var h = ZV.ui.h;
+    if (uiState.confirm !== "all") {
+      return h("div", { "class": "stack-tight" }, [
+        syncTools(),
+        h("div", { "class": "btn-row" },
+          ZV.ui.button("Start over", "reset-ask", { kind: "btn-quiet", id: "reset-all-ask", data: { scope: "all" } }))
+      ]);
+    }
+    return h("div", { "class": "confirm", role: "group", "aria-label": "Start over" }, [
+      h("p", { text: "Start over? This erases every level, your streak and your sorting, on all your devices. It cannot be undone." }),
+      h("div", { "class": "btn-row" }, [
+        ZV.ui.button("Erase everything", "reset-all", { kind: "btn-danger", id: "reset-all-yes" }),
+        ZV.ui.button("Keep my progress", "reset-cancel", { id: "reset-cancel" })
+      ])
+    ]);
+  }
+
+  function startOver() {
+    store.reset();
+    noticeIsFresh = route().view !== "today";
+    uiState = Object.assign({}, uiState, {
+      confirm: "", cold: false, play: null, mock: freshMock(DEFAULT_PREP_MIN, true),
+      notice: "Progress erased. Every card is new again."
+    });
+    go("today");
+  }
+
+  function viewFor(model, here, isPlay) {
+    if (isPlay) return ZV.playView(model);
+    if (here.view === "card") return ZV.sheetView(model, here.id);
+    if (here.view === "deck") return ZV.deckView(model);
+    if (here.view === "mock") return ZV.mockView(model);
+    if (here.view === "method") return ZV.methodView(model);
+    return ZV.todayView(model);
+  }
+
+  function restoreFocus(activeId) {
+    var element = activeId ? doc.getElementById(activeId) : null;
+    if (element && typeof element.focus === "function") element.focus({ preventScroll: true });
+  }
+
+  function render() {
+    var state = store.getState();
+    var todayIso = today();
+    var here = route();
+    var play = uiState.play;
+    var isPlay = here.view === "play" && Boolean(play);
+    var screenKey = isPlay ? "play:" + play.id + ":" + play.kind + ":" + play.at : here.view + ":" + here.id + ":" + uiState.cold;
+    var model = {
+      data: DATA, items: items, lookup: lookup, indexOf: indexOf, actOf: actOf,
+      records: state.items, days: state.days, today: todayIso, now: Date.now(), ui: uiState,
+      hand: progress.todayHand(items, state.items, todayIso),
+      counts: schedule.tally(items, state.items),
+      isFreshScreen: screenKey !== lastScreenKey
+    };
+    var main = doc.getElementById("view");
+    var activeId = doc.activeElement ? doc.activeElement.id : "";
+    renderShell(model, here, isPlay);
+    main.replaceChildren(viewFor(model, here, isPlay));
+    if (model.isFreshScreen && lastScreenKey) {
+      root.scrollTo(0, 0);
+      main.focus({ preventScroll: true });
+    } else {
+      restoreFocus(activeId);
+    }
+    lastScreenKey = screenKey;
+    syncTicker();
+  }
+
+  function setUi(patch) {
+    uiState = Object.assign({}, uiState, patch);
+    render();
+  }
+
+  /* ---------- events ---------- */
+
+  var ACTIONS = Object.freeze({
+    play: function (el) { startPlay(el.dataset.id, el.dataset.kind || "", el.dataset.back || ""); },
+    "open-card": function (el) { go("card-" + el.dataset.id); },
+    next: function () { step(1); },
+    prev: function () { step(-1); },
+    flip: function (el) {
+      if (!uiState.play) return;
+      setUi({ play: Object.assign({}, uiState.play, { flipped: withKey(uiState.play.flipped, el.dataset.i, true) }) });
+      var answer = doc.getElementById("flip-answer");
+      if (answer) answer.focus({ preventScroll: true });
+    },
+    "toggle-miss": function (el) {
+      var play = uiState.play;
+      if (play) setUi({ play: Object.assign({}, play, { missed: withKey(play.missed, el.dataset.i, !play.missed[el.dataset.i]) }) });
+    },
+    rate: function (el) { rate(Number(el.dataset.rating)); },
+    resay: resay,
+    rebuild: rebuild,
+    "play-close": function () { go(uiState.play ? uiState.play.back : "today"); },
+    "cold-start": function () { setUi({ cold: true }); },
+    "cold-stop": function () { setUi({ cold: false }); },
+    "cold-rate": function (el) { store.cold(el.dataset.id, Number(el.dataset.rating)); },
+    /* The confirmation replaces the button that opened it, so focus is moved by hand:
+       to the safe choice when it opens, back to the opener when it closes. */
+    "reset-ask": function (el) {
+      setUi({ confirm: el.dataset.scope, notice: "" });
+      focusById("reset-cancel");
+    },
+    "reset-cancel": function () {
+      var opener = uiState.confirm === "all" ? "reset-all-ask" : "reset-card-ask";
+      setUi({ confirm: "" });
+      focusById(opener);
+    },
+    "reset-all": startOver,
+    "sync-new": function () { setSyncCode(ZV.remote.newCode()); },
+    "sync-off": function () { setSyncCode(""); },
+    "sync-use": function () {
+      var typed = (doc.getElementById("sync-input").value || "").trim();
+      if (ZV.remote.isValidCode(typed)) setSyncCode(typed);
+      else setUi({ syncError: "That does not look like a sync code. It is 24 letters and digits." });
+    },
+    "sync-copy": function () {
+      var code = ZV.remote.readCode();
+      if (root.navigator.clipboard) root.navigator.clipboard.writeText(code).catch(function () { /* the code is on screen to copy by hand */ });
+    },
+    "reset-card": function (el) {
+      store.resetCard(el.dataset.id);
+      setUi({ confirm: "" });
+      if (!focusById("reset-card-ask")) doc.getElementById("view").focus({ preventScroll: true });
+    },
+    filter: function (el) { setUi({ filter: el.dataset.value }); },
+    draw: drawPair,
+    timer: function (el) { timerOp(el.dataset.name, el.dataset.op); }
+  });
+
+  doc.addEventListener("click", function (event) {
+    var target = event.target.closest ? event.target.closest("[data-action]") : null;
+    var action = target ? ACTIONS[target.getAttribute("data-action")] : null;
+    if (action) action(target);
+  });
+
+  doc.addEventListener("change", function (event) {
+    var target = event.target;
+    var mock = uiState.mock;
+    if (target.id === "mock-weak") setUi({ mock: Object.assign({}, mock, { favourWeak: target.checked }) });
+    if (target.id === "mock-prep") {
+      var minutes = Number(target.value);
+      setUi({ mock: Object.assign({}, mock, { prepMin: minutes, prep: timers.freshPrep(minutes) }) });
+    }
+  });
+
+  function isTypingOrScrolling(target) {
+    return Boolean(target && target.closest && target.closest("input, select, textarea, .v-scroll"));
+  }
+
+  /* Arrow keys step through a play. Not while a key is held, not inside a field or a wide table,
+     and not on the last screen, where a stray key would start the next card. */
+  doc.addEventListener("keydown", function (event) {
+    var play = uiState.play;
+    if (!play || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (isTypingOrScrolling(event.target) || screenType(play) === "done") return;
+    var id = event.key === "ArrowRight" ? "play-primary" : event.key === "ArrowLeft" ? "play-back" : "";
+    var button = id ? doc.getElementById(id) : null;
+    if (button) button.click();
+  });
+
+  root.addEventListener("hashchange", function () {
+    /* Moving to another view closes an open confirmation and clears an old notice.
+       The notice set by starting over survives the one move that takes the viewer to Today. */
+    if (uiState.confirm || uiState.notice) {
+      uiState = Object.assign({}, uiState, { confirm: "", notice: noticeIsFresh ? uiState.notice : "" });
+    }
+    noticeIsFresh = false;
+    syncPlayToRoute();
+    render();
+  });
+
+  doc.addEventListener("visibilitychange", function () {
+    if (!doc.hidden) render();
+  });
+
+  syncPlayToRoute();
+  render();
+  store.connect();
+})(typeof window !== "undefined" ? window : globalThis);

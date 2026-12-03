@@ -1,0 +1,203 @@
+{
+ "I-01": {
+  "pick": 2,
+  "alt": "A vegetable stall at a market.",
+  "hook": "A market stall: buyers and sellers face each other, and the price settles where their plans meet."
+ },
+ "I-02": {
+  "pick": 2,
+  "alt": "A pile of rubber bands.",
+  "hook": "A rubber band: some demand stretches a lot when the price pulls, some barely moves."
+ },
+ "I-03": {
+  "pick": 0,
+  "alt": "A baker sliding loaves into a brick oven.",
+  "hook": "The bakery from the example: the oven and the rent are fixed, the flour grows with every loaf."
+ },
+ "I-20": {
+  "pick": 2,
+  "alt": "A combine harvester cutting a wheat field.",
+  "hook": "The harvest: tonnes are the yield, their worth is the production value, the part sold is turnover, the money received is cash income."
+ },
+ "I-05": {
+  "pick": 0,
+  "alt": "The Hungarian National Bank building on Szabadság tér, in an old photograph.",
+  "hook": "The Hungarian National Bank: the top tier of the two-tier system, where the base rate is set.",
+  "by": "Fortepan, donor Schmidt Albin"
+ },
+ "I-07": {
+  "pick": 1,
+  "alt": "Workers on a construction site.",
+  "hook": "Workers on a site: a firm hires while one more worker brings in more than the wage costs."
+ },
+ "II-03": {
+  "pick": 2,
+  "alt": "A currency exchange booth on a city street.",
+  "hook": "The booth sells one money for another. Its board shows a price, and like any price, supply and demand set it."
+ },
+ "II-20": {
+  "pick": 1,
+  "alt": "Cranes at a container terminal.",
+  "hook": "A container terminal: goods cross the border here, and the capital that builds such places crosses with them."
+ },
+ "I-04": {
+  "pick": 0,
+  "alt": "A hand signing a document with a pen.",
+  "hook": "The signature: a company begins on paper, with the instrument of constitution."
+ },
+ "I-12": {
+  "pick": 1,
+  "alt": "Two people shaking hands.",
+  "hook": "A handshake is an agreement. It becomes a contract when the law will enforce it."
+ },
+ "II-04": {
+  "pick": 2,
+  "alt": "A statue of Lady Justice holding scales.",
+  "hook": "The scales: every legal relationship weighs the rights of one side against the duties of the other."
+ },
+ "II-16": {
+  "pick": 0,
+  "alt": "A closed shop with its shutters down.",
+  "hook": "Shutters down: the question is who gets paid, and in which order, from what is left."
+ },
+ "I-17": {
+  "pick": 0,
+  "alt": "A meeting room with a round table and chairs.",
+  "hook": "Every chair is a stakeholder with its own interest and its own power."
+ },
+ "I-18": {
+  "pick": 2,
+  "alt": "The glass front of an office building.",
+  "hook": "Many floors, many desks: structure decides who does what and who decides."
+ },
+ "I-11": {
+  "pick": 1,
+  "alt": "A job interview across a table.",
+  "hook": "The interview: human capital walks in and can walk out again, so it must be won, grown and kept."
+ },
+ "II-01": {
+  "pick": 1,
+  "alt": "An orchestra playing with its conductor in front.",
+  "hook": "The conductor plays no instrument. Planning, organising, leading and controlling make the music happen through others."
+ },
+ "II-02": {
+  "pick": 0,
+  "alt": "A rowing crew pulling together.",
+  "hook": "Eight rowers and one cox: motivation makes them pull, leadership makes them pull together."
+ },
+ "II-19": {
+  "pick": 1,
+  "alt": "A forest path that splits in two.",
+  "hook": "A fork in the path: list the ways, weigh them, choose, and check afterwards."
+ },
+ "II-18": {
+  "pick": 0,
+  "alt": "Rows of servers in a data centre.",
+  "hook": "Racks of raw data. It becomes a resource only when someone turns it into information."
+ },
+ "I-13": {
+  "pick": 0,
+  "alt": "Supermarket shelves full of products.",
+  "hook": "One shelf shows all four Ps: the product, its price tag, its place, and the promotion around it."
+ },
+ "I-14": {
+  "pick": 0,
+  "alt": "A green shopping trolley with groceries in it.",
+  "hook": "What lands in the trolley is the offer with the highest value as this buyer sees it."
+ },
+ "I-15": {
+  "pick": 0,
+  "alt": "Arrows in an archery target.",
+  "hook": "You cannot hit every target. Split the field, pick one target, then aim for its centre."
+ },
+ "I-16": {
+  "pick": 0,
+  "alt": "Pallets and shelves in a warehouse.",
+  "hook": "A warehouse sits inside one firm's value chain and links it to the next firm in the supply chain."
+ },
+ "II-10": {
+  "pick": 1,
+  "alt": "Several old Nokia mobile phones.",
+  "hook": "Every one of these was a star once. Products are born, grow, mature and decline."
+ },
+ "II-11": {
+  "pick": 1,
+  "alt": "Yellow price tags in a shop.",
+  "hook": "Every tag sits between two limits: the cost below it and the value the buyer sees above it."
+ },
+ "II-12": {
+  "pick": 1,
+  "alt": "Advertising screens at Times Square in New York.",
+  "hook": "Billboards are pull: they make people ask for the product. Push sells it to the trade."
+ },
+ "II-17": {
+  "pick": 0,
+  "alt": "A container ship being loaded in a port.",
+  "hook": "Slow and cheap by sea means more stock on land. Logistics is judged by the total cost."
+ },
+ "I-08": {
+  "pick": 1,
+  "alt": "An old accounting ledger with handwritten columns.",
+  "hook": "Two sides that must agree: what the firm has, and whose money paid for it."
+ },
+ "I-09": {
+  "pick": 1,
+  "alt": "An old rusty tractor.",
+  "hook": "A machine wears out. Depreciation spreads its cost over the years it worked."
+ },
+ "I-10": {
+  "pick": 1,
+  "alt": "The trading floor of the Frankfurt stock exchange.",
+  "hook": "Here a company gets a price every second. Valuation asks what it is really worth."
+ },
+ "II-13": {
+  "pick": 2,
+  "alt": "Three hourglasses in a row.",
+  "hook": "Time has a price: money today is worth more than the same money later."
+ },
+ "I-06": {
+  "pick": 1,
+  "alt": "A Galton box: balls that fell through rows of pegs lie in a bell shape.",
+  "hook": "Many small chances pile up into one shape. Statistics reads the shape, not the single ball."
+ },
+ "I-19": {
+  "pick": 0,
+  "alt": "A lighthouse above a rough sea.",
+  "hook": "The sea is the environment you cannot control. The lighthouse is knowing where you stand."
+ },
+ "II-07": {
+  "pick": 1,
+  "alt": "Chess pieces on a board.",
+  "hook": "Strategy is choosing where to play and how to win, several moves ahead."
+ },
+ "II-08": {
+  "pick": 0,
+  "alt": "A pair of binoculars.",
+  "hook": "The tools of analysis are lenses: each one shows a different part of the field."
+ },
+ "II-09": {
+  "pick": 2,
+  "alt": "The instrument panel of an aircraft cockpit.",
+  "hook": "A pilot flies by several instruments, not one. The Balanced Scorecard is that panel for a firm."
+ },
+ "II-05": {
+  "pick": 2,
+  "alt": "An architect's blueprint drawing.",
+  "hook": "Nobody builds from an idea alone. The business plan is the drawing that others can read."
+ },
+ "II-06": {
+  "pick": 0,
+  "alt": "Feet balancing on a tightrope.",
+  "hook": "How likely is the fall, how hard is the landing, and where is the net?"
+ },
+ "II-14": {
+  "pick": 1,
+  "alt": "A cut diamond.",
+  "hook": "Porter's diamond: four conditions at home that press an industry into a world-class one."
+ },
+ "II-15": {
+  "pick": 0,
+  "alt": "Cut pine logs showing their growth rings.",
+  "hook": "Each ring is a year of growth, and the hard years show. Firms grow in phases, with a crisis between them."
+ }
+}

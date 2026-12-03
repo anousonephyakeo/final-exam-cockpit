@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf8">
+<title>Phone frames (dev only)</title>
+<style>
+  html, body { margin: 0; background: #777; }
+  body { display: flex; gap: 12px; padding: 12px; align-items: flex-start; }
+  iframe { border: 0; background: #fff; flex: none; }
+</style>
+<body>
+<script>
+  /* Usage: frame.html?w=390&h=844&f=<encoded "query#hash">&f=... One phone-sized iframe per f. */
+  (function () {
+    var q = new URLSearchParams(location.search);
+    q.getAll("f").forEach(function (target) {
+      var frame = document.createElement("iframe");
+      frame.width = q.get("w") || "390";
+      frame.height = q.get("h") || "844";
+      frame.src = "../harness.html?" + target;
+      document.body.appendChild(frame);
+    });
+  })();
+</script>
+</body>
