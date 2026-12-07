@@ -76,7 +76,7 @@
       return "";
     },
     flow: function (spec) {
-      return sized(spec.steps, 2, 9) && spec.steps.every(isPair) ? "" : "flow steps";
+      return sized(spec.steps, 2, 10) && spec.steps.every(isPair) ? "" : "flow steps";
     },
     layers: function (spec) {
       if (SHAPES.indexOf(spec.shape) < 0) return "layers shape";

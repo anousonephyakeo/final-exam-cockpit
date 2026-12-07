@@ -68,7 +68,7 @@
       start: "Savings can be invested anywhere, and their owners want the best return for the risk they take.",
       steps: [
         "Capital flows from places where it is plentiful and poorly paid to places where it is scarce and well paid.",
-        "An investor who wants to run the business buys control: direct investment, slow to arrive and slow to leave.",
+        "An investor who wants a lasting say in the business buys at least 10% of the votes: direct investment, slow to arrive and slow to leave.",
         "An investor who wants only the return buys shares or bonds: portfolio capital. It is easy to sell, so it can leave overnight and shake a currency."
       ]
     },

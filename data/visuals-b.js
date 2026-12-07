@@ -35,7 +35,7 @@
     "I-14": [
       {
         type: "tree",
-        cap: "Four groups of influences enter the buyer's black box, from the widest to the most personal.",
+        cap: "Four groups of buyer characteristics sit inside the black box, from the widest to the most personal.",
         root: "What shapes a buyer",
         branches: [
           ["Cultural", ["culture", "subculture", "social class"]],
@@ -266,7 +266,7 @@
       },
       {
         type: "chart",
-        cap: "Two ways to spread a machine's cost over its life. Land is never depreciated.",
+        cap: "Two ways to spread a machine's cost over its life. Land gets no planned depreciation.",
         x: "Years of use", y: "Book value",
         lines: [
           { pts: [[0, 90], [100, 10]], tone: "a", label: "Straight-line", labelAt: [56, 52] },
@@ -281,7 +281,7 @@
         steps: [
           ["Revenue"],
           ["Contribution margin", "after variable costs"],
-          ["EBITDA", "after fixed costs, before depreciation"],
+          ["EBITDA", "after fixed costs other than depreciation"],
           ["EBIT", "after depreciation"],
           ["Net income", "after interest and tax"]
         ]
@@ -382,7 +382,7 @@
         type: "matrix",
         cap: "A list is not a strategy. Pair the quadrants to get one.",
         x: ["Outside", "Opportunities", "Threats"], y: ["Inside", "Strengths", "Weaknesses"],
-        cells: [["Attack and grow"], ["Defend"], ["Fix the weakness to seize the chance"], ["Withdraw or limit the damage"]]
+        cells: [["Attack and grow"], ["Use strengths to blunt threats"], ["Fix the weakness to seize the chance"], ["Defend, cut back or withdraw"]]
       },
       {
         type: "compare",
@@ -573,7 +573,7 @@
           "Direction, then a crisis of autonomy",
           "Delegation, then a crisis of control",
           "Coordination, then a crisis of red tape",
-          "Collaboration: teams and a matrix"
+          "Collaboration, then a crisis Greiner left open"
         ]
       },
       {
@@ -581,7 +581,7 @@
         cap: "Adizes sees the same life as a rise to prime and a slide into bureaucracy.",
         steps: [
           ["Courtship"], ["Infancy"], ["Go-go"], ["Adolescence"], ["Prime"],
-          ["Stability"], ["Aristocracy"], ["Bureaucracy"], ["Death"]
+          ["Stability"], ["Aristocracy"], ["Early bureaucracy"], ["Bureaucracy"], ["Death"]
         ]
       }
     ]

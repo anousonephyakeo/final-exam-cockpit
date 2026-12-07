@@ -122,7 +122,7 @@
         cap: "Two tiers: the central bank serves the banks and the state, commercial banks serve everyone else.",
         root: "Two-tier banking",
         branches: [
-          ["Central bank (MNB)", ["Issues money", "Sets the base rate", "Bank of the banks and the state", "Holds the currency reserves"]],
+          ["Central bank (MNB)", ["Issues money", "Sets the base rate", "Bank of the banks and the state", "Holds the currency reserves", "Supervises banks and insurers"]],
           ["Commercial banks", ["Collect deposits", "Lend", "Run payments", "Serve firms and households"]]
         ]
       }
@@ -181,10 +181,10 @@
     "II-20": [
       {
         type: "compare",
-        cap: "The dividing line is control: by convention 10% of the voting rights.",
+        cap: "The dividing line is a lasting say in management: by convention 10% of the voting rights.",
         cols: ["", "Direct investment (FDI)", "Portfolio investment"],
         rows: [
-          ["Stake", "10% of the votes or more", "Below the control threshold"],
+          ["Stake", "10% of the votes or more", "Below the 10% threshold"],
           ["Control", "Yes, a lasting interest", "None"],
           ["Buys", "A new plant, a takeover, a joint venture", "Shares, bonds, money-market paper"],
           ["Stays", "Long, hard to pull out", "Short, leaves fast"],
@@ -206,13 +206,13 @@
     "I-04": [
       {
         type: "flow",
-        cap: "Between signing and registration the firm may already operate as a pre-company.",
+        cap: "Between signing and registration the firm is a pre-company. It may do business once the request is filed.",
         steps: [
           ["Choose the form and the business"],
           ["Sign the instrument of constitution", "countersigned by a lawyer or drawn up by a notary"],
           ["Provide the contributions"],
           ["File with the court of registry", "within 30 days, through a legal representative"],
-          ["Registered", "the company is now a legal person and gets its tax number"],
+          ["Registered", "the company is now a legal person"],
           ["Bank account, chamber, licences"]
         ]
       },
@@ -272,24 +272,24 @@
     "II-16": [
       {
         type: "compare",
-        cap: "Three ways a company meets its creditors. Only bankruptcy tries to save it.",
+        cap: "Three ways a company meets its creditors. Bankruptcy is built to save it.",
         cols: ["", "Bankruptcy", "Liquidation", "Winding-up"],
         rows: [
           ["The firm is", "In trouble but can be saved", "Insolvent", "Solvent"],
           ["Who starts it", "Only the debtor", "A creditor, the debtor or the court", "The owners"],
           ["What happens", "A payment moratorium, then an agreement with the creditors", "A liquidator sells the assets and pays creditors in the legal order", "A receiver pays every creditor in full, the rest goes to the members"],
           ["Key numbers", "180 days, at most 365", "Claims within 40 days", "Claims within 40 days, three years at most"],
-          ["The firm", "Survives if they agree", "Ends without a successor", "Ends"]
+          ["The firm", "Survives if they agree", "Ends, unless a composition saves it", "Ends"]
         ]
       },
       {
         type: "scale",
-        cap: "A void contract never existed. A voidable one lives until the injured party contests it in time.",
+        cap: "A void contract was never valid. A voidable one lives until the injured party contests it in time.",
         ends: ["Valid", "Invalid"],
         marks: [
           [0, "Valid", "enforceable in court"],
           [50, "Voidable", "valid until contested, within one year: mistake, deceit, threat"],
-          [100, "Void", "invalid from the start, and anyone may rely on that"]
+          [100, "Void", "invalid from the start, and the court notes it on its own"]
         ]
       }
     ],
@@ -418,7 +418,7 @@
         rows: [
           ["Herzberg", "Hygiene factors only prevent dissatisfaction. Motivators create satisfaction."],
           ["McClelland", "Achievement, power, affiliation"],
-          ["McGregor", "Theory X and Theory Y"],
+          ["McGregor", "Theory X: people avoid work and need control. Theory Y: people seek responsibility."],
           ["Vroom", "Effort brings performance, performance brings a reward that matters"],
           ["Adams", "People compare their effort and reward with others"],
           ["Locke", "Specific, hard goals motivate"]
@@ -447,7 +447,7 @@
       {
         type: "scale",
         cap: "The less you know about the outcomes, the simpler the rule you are left with.",
-        ends: ["You know the outcome", "You know nothing"],
+        ends: ["You know the outcome", "You know only what can happen"],
         marks: [
           [0, "Certainty", "one known outcome: optimise with break-even, linear programming, NPV"],
           [50, "Risk", "probabilities known: expected value, decision tree, sensitivity analysis"],
