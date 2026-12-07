@@ -29,7 +29,8 @@
     flag: ["M5 21V4M5 4.5h11l-2 4 2 4H5"],
     loop: ["M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"],
     star: ["M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"],
-    pencil: ["M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20z", "M14.5 6l3.5 3.5"]
+    pencil: ["M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20z", "M14.5 6l3.5 3.5"],
+    bolt: ["M13 3L5 13.5h6l-1 7.5 8-10.5h-6z"]
   });
   /* One plain shape per act, so a suit never depends on colour alone. */
   var SUIT_SHAPES = Object.freeze({

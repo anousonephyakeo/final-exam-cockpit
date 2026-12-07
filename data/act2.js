@@ -71,7 +71,7 @@
       id: "II-16", code: "II/16.", part: "B", room: 3,
       title: "Valid contracts; bankruptcy, liquidation, winding-up",
       q: "When does a contract become enforceable? What are the criterions of valid contract and when a contract become void? What is bankruptcy, liquidation and winding-up? Summarise the main rules applicable to each procedure.",
-      root: "A promise is enforceable when the law recognises it as a valid contract. When a company cannot keep its promises, the law chooses between a rescue (bankruptcy), an orderly end for an insolvent firm (liquidation) and a voluntary end for a solvent one (winding-up).",
+      root: "A promise is enforceable when the law recognises it as a valid contract. When a company cannot pay its debts, the law offers a rescue (bankruptcy) or an orderly end (liquidation). The owners of a solvent company can also close it themselves (winding-up).",
       say: [
         ["Enforceable", "A contract can be enforced in court when it is validly formed by offer and acceptance, is in the required form, and the claim is not time-barred. In Hungary the general limitation period is five years. Gambling debts are an example of claims that courts will not enforce."],
         ["Valid contract", "Agreement on the essential terms, parties with legal capacity, consent free of mistake, deceit and threat, a lawful and possible object, and the form the law requires."],

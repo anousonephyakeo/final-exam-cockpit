@@ -63,6 +63,15 @@
     ]);
   }
 
+  /** No friend at hand: the drawn pair as a prompt for an AI chat. */
+  function examinerFor(model, mock) {
+    return h("section", { "class": "stack-tight" }, [
+      h("h2", { "class": "h-block", text: "Nobody to listen? Use an AI examiner" }),
+      ZV.coachViews.examinerBlock(model, [mock.a, mock.b],
+        "Copy a prompt for this pair, paste it into Claude or another AI chat, and answer by voice. It examines the first card, then the second.")
+    ]);
+  }
+
   function mockView(model) {
     var mock = model.ui.mock;
     var table = mock.a ? [
@@ -73,7 +82,8 @@
         timerBox("Speak", timers.formatClock(timers.speakElapsed(mock.speak, model.now)), "speak", Boolean(mock.speak.startedAt),
           "Aim for three to five minutes a card. Record yourself or use a friend.")
       ]),
-      h("p", { "class": "lede", text: "When you have spoken, check each card. That is the part that makes the mock count." })
+      h("p", { "class": "lede", text: "When you have spoken, check each card. That is the part that makes the mock count." }),
+      examinerFor(model, mock)
     ] : pile();
     return h("div", { "class": "mock" }, [
       h("header", { "class": "stack-tight" }, [
@@ -115,6 +125,23 @@
       h("p", { "class": "lede", text: "The bar shows how strong the evidence is. Tap a row for the numbers." }),
       h("ol", { "class": "rank" }, rows),
       paragraphs(ranking.outro).map(function (p) { p.className = "lede"; return p; })
+    ]);
+  }
+
+  /** Ten well-known tools, each with the place where it already lives in this deck. */
+  function bestBlock(best) {
+    var rows = best.rows.map(function (row) {
+      return h("li", {}, h("details", {}, [
+        h("summary", {}, [
+          h("span", { "class": "best-name", text: row[0] }),
+          h("span", { "class": "best-here" }, [h("b", { text: "Here: " }), row[2]])
+        ]),
+        h("p", { text: row[1] })
+      ]));
+    });
+    return block(best.title, [
+      paragraphs(best.intro).map(function (p) { p.className = "lede"; return p; }),
+      h("ol", { "class": "best" }, rows)
     ]);
   }
 
@@ -160,6 +187,7 @@
       ]),
       formula,
       rankingBlock(method.ranking),
+      bestBlock(method.best),
       loopBlock(method.loop),
       block(method.fingers.title, [paragraphs(method.fingers.intro), pairList(method.fingers.rows)]),
       more(method.copy.title, [paragraphs(method.copy.intro), pairList(method.copy.rows)]),

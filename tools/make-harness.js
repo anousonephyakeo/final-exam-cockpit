@@ -4,8 +4,10 @@
      ?click=sel|sel         click these selectors in order after load
      ?gallery=1..4          replace the view with a quarter of all pictures
      ?scroll=N              scroll down N pixels at the end
+     ?into=sel              scroll this element to the middle of the window at the end
      ?type=sel=text         put text into a field before the clicks
      ?sync=1                pretend a sync database is set up (requests stay in memory)
+     ?rand=0.05             make every random draw the same, so a quick-fire round can be repeated
    Usage: node tools/make-harness.js */
 "use strict";
 const fs = require("fs");
@@ -30,6 +32,10 @@ const BEFORE = `<script>
     document.body.appendChild(box);
   });
   if (q.get("theme")) document.documentElement.setAttribute("data-theme", q.get("theme"));
+  if (q.get("rand")) {
+    var fixed = Number(q.get("rand"));
+    Math.random = function () { return fixed; };
+  }
   var seed = q.get("seed");
   if (!seed) return;
   function iso(offset) {
@@ -87,6 +93,11 @@ const AFTER = `<script>
     });
     var y = Number(q.get("scroll") || 0);
     if (y) setTimeout(function () { window.scrollTo(0, y); }, 250 + clicks.length * 150);
+    var into = q.get("into");
+    if (into) setTimeout(function () {
+      var target = document.querySelector(into);
+      if (target) target.scrollIntoView({ block: "center" });
+    }, 300 + clicks.length * 150);
   });
 })();
 </script>
@@ -115,6 +126,9 @@ const FAKE_SYNC = `<script>
 `;
 const remoteTag = "<script src=\"js/remote.js\"></script>";
 if (page.indexOf(remoteTag) < 0) throw new Error("page-fragment.html has no js/remote.js script tag");
-const body = page.replace(marker, BEFORE + marker).replace(remoteTag, FAKE_SYNC + remoteTag);
+/* A new mark on every build, so a browser never mixes fresh files with ones it kept from before. */
+const stamp = Date.now().toString(36);
+const body = page.replace(marker, BEFORE + marker).replace(remoteTag, FAKE_SYNC + remoteTag)
+  .replace(/((?:src|href)="(?:js|css|data)\/[^"?]+)"/g, "$1?t=" + stamp + "\"");
 fs.writeFileSync(path.join(base, "harness.html"), SKELETON_HEAD + body + AFTER + "</body></html>\n");
 process.stdout.write("harness.html written\n");

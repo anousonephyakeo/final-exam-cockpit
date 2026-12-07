@@ -6,12 +6,12 @@ const path = require("path");
 const base = path.join(__dirname, "..");
 [
   "data/rooms.js", "data/method.js", "data/act1.js", "data/act2.js", "data/act3.js",
-  "data/act4.js", "data/act5.js", "data/visuals-a.js", "data/visuals-b.js", "data/learn.js", "data/covers.js", "data/cases.js",
-  "js/schedule.js", "js/progress.js", "js/timers.js", "js/store.js", "js/visual-spec.js"
+  "data/act4.js", "data/act5.js", "data/visuals-a.js", "data/visuals-b.js", "data/learn.js", "data/covers.js", "data/cases.js", "data/chains.js",
+  "js/schedule.js", "js/progress.js", "js/timers.js", "js/coach.js", "js/store.js", "js/visual-spec.js"
 ].forEach((file) => require(path.join(base, file)));
 
 const DATA = globalThis.ZV_DATA;
-const { schedule: s, progress: p, timers: t, storeInternals: st, visualSpec } = globalThis.ZV;
+const { schedule: s, progress: p, timers: t, coach: c, storeInternals: st, visualSpec } = globalThis.ZV;
 
 const results = [];
 function check(name, fn) {
@@ -309,6 +309,167 @@ check("every card has a tech or security case of a readable size", () => {
     assert.ok(entry.link.length >= 60 && entry.link.length <= 210, id + " link is " + entry.link.length);
     assert.ok(!/[\u2013\u2014]/.test(entry.name + entry.text + entry.link), id + " has a dash");
   });
+});
+
+check("every card is built from zero in three steps", () => {
+  const ids = DATA.items.map((i) => i.id);
+  assert.deepStrictEqual(Object.keys(DATA.chains).sort(), ids.slice().sort());
+  ids.forEach((id) => {
+    const chain = DATA.chains[id];
+    assert.deepStrictEqual(Object.keys(chain), ["start", "steps"], id);
+    assert.ok(chain.start.length >= 30 && chain.start.length <= 130, id + " start is " + chain.start.length);
+    assert.strictEqual(chain.steps.length, 3, id + " steps");
+    chain.steps.forEach((step, index) => {
+      assert.ok(step.length >= 40 && step.length <= 190, id + " step " + (index + 1) + " is " + step.length);
+      assert.ok(!/^(so|but|and|then|therefore)\b/i.test(step), id + " step " + (index + 1) + " opens with a linking word, and the page already prints so");
+    });
+    assert.ok(!/[–—]/.test(chain.start + chain.steps.join("")), id + " has a dash");
+  });
+});
+
+check("quick fire asks only about played cards and no card takes over a round", () => {
+  const items = DATA.items;
+  const R = s.RATING;
+  assert.deepStrictEqual(c.firePool(items, {}, DATA.chains), []);
+  assert.strictEqual(c.fireStart([], Math.random, 5).total, 0);
+  assert.strictEqual(c.firePool(items, { "I-01": s.coldRate(undefined, R.SOLID, 1) }, DATA.chains).length, 0, "a cold guess unlocks nothing");
+  const first = items.find((i) => i.id === "I-01");
+  const one = { "I-01": Object.assign({}, s.rateItem(undefined, R.SHAKY, "2026-12-02", 1), { m: [2] }) };
+  const pool = c.firePool(items, one, DATA.chains);
+  assert.strictEqual(pool.length, first.ask.length + 1 + first.say.length);
+  assert.strictEqual(pool.find((x) => x.kind === "point" && x.index === 2).weight, 4, "a missed point weighs more");
+  assert.strictEqual(pool.find((x) => x.kind === "point" && x.index === 0).weight, 1);
+  assert.strictEqual(c.firePool(items, one, undefined).filter((x) => x.kind === "zero").length, 0, "no chains, no from-zero questions");
+  const solo = c.fireRound(pool, 6, () => 0.5);
+  assert.strictEqual(solo.length, 6, "one played card still fills a round");
+  assert.strictEqual(new Set(solo.map((x) => x.kind + x.index)).size, 6, "no question twice");
+  assert.strictEqual(c.fireRound(pool, 1, () => 1).length, 1, "a roll at the very top is still inside the list");
+  assert.strictEqual(c.fireRound(pool, 99, () => 0.2).length, pool.length, "a small pool gives a short round");
+  assert.deepStrictEqual(c.fireRound(pool, 0, () => 0.5), []);
+  assert.deepStrictEqual(c.fireRound([], 6, () => 0.5), []);
+  assert.deepStrictEqual(c.firePool(items, { "X-99": s.rateItem(undefined, R.SOLID, "2026-12-02", 1) }, DATA.chains), [], "a record for no card asks nothing");
+  const lean = [{ id: "a", kind: "ask", index: 0, weight: 1 }].concat(
+    [0, 1, 2, 3, 4].map((index) => ({ id: "b", kind: "point", index, weight: 1 })),
+    [0, 1, 2, 3, 4].map((index) => ({ id: "c", kind: "point", index, weight: 1 })));
+  assert.strictEqual(c.fireRound(lean, 6, () => 0.4).length, 5, "two per card: a thin card can leave the round one short");
+  const many = {};
+  items.slice(0, 5).forEach((item, index) => { many[item.id] = s.rateItem(undefined, R.SOLID, "2026-12-02", index + 1); });
+  let seed = 7;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let run = 0; run < 60; run += 1) {
+    const round = c.fireRound(c.firePool(items, many, DATA.chains), 6, random);
+    const perCard = {};
+    round.forEach((x) => { perCard[x.id] = (perCard[x.id] || 0) + 1; });
+    assert.strictEqual(round.length, 6);
+    Object.keys(perCard).forEach((id) => assert.ok(perCard[id] <= 2, id + " was asked " + perCard[id] + " times"));
+  }
+});
+
+check("a quick-fire round: turn, mark, one second try for a miss, score on first tries", () => {
+  const records = { "I-01": s.rateItem(undefined, 3, "2026-12-02", 1), "I-02": s.rateItem(undefined, 3, "2026-12-02", 2) };
+  /* Every round is frozen all the way down: a function that edited it in place would throw. */
+  const frozen = (value) => {
+    Object.values(value).forEach((part) => { if (part && typeof part === "object") frozen(part); });
+    return Object.freeze(value);
+  };
+  const pool = c.firePool(DATA.items, records, DATA.chains);
+  let clock = 1000;
+  const turn = (r) => { clock += 1000; return frozen(c.fireFlip(r, clock)); };
+  const mark = (r, isGot) => { clock += 1000; return frozen(c.fireMark(r, isGot, clock)); };
+  let round = frozen(c.fireStart(pool, () => 0.3, 1000));
+  assert.deepStrictEqual([round.total, round.at, round.isOpen, round.got, round.startedAt], [6, 0, false, 0, 1000]);
+  assert.strictEqual(c.fireMark(round, true, 2000), round, "a card that was not turned cannot be marked");
+  assert.strictEqual(c.fireFlip(round, 1100), round, "a tap right after the start is the tail of a double tap");
+  const opened = turn(round);
+  assert.strictEqual(opened.isOpen, true);
+  assert.strictEqual(c.fireMark(opened, true, clock + 100), opened, "a double tap on the turn button does not score");
+  assert.strictEqual(c.fireFlip(opened, clock + 5000), opened, "an open card stays open");
+  round = mark(opened, false);
+  assert.deepStrictEqual([round.queue.length, round.at, round.missed.length, round.isOpen], [7, 1, 1, false]);
+  assert.strictEqual(round.queue[6].isRetry, true);
+  assert.strictEqual(c.fireFlip(round, clock + 100), round, "a double tap on a mark does not turn the next card");
+  for (let i = 0; i < 5; i += 1) round = mark(turn(round), true);
+  assert.deepStrictEqual([round.got, c.fireIsDone(round), round.endedAt], [5, false, 0]);
+  round = mark(turn(round), false);
+  assert.deepStrictEqual([round.queue.length, round.got, round.missed.length, c.fireIsDone(round), round.endedAt], [7, 5, 1, true, clock],
+    "a second try is not queued again and does not change the score");
+  assert.strictEqual(c.fireMark(round, true, clock + 9999), round, "a finished round stays as it is");
+  assert.strictEqual(c.fireFlip(round, clock + 9999), round, "and has no card left to turn");
+  let other = mark(turn(frozen(c.fireStart(pool, () => 0.3, clock))), false);
+  for (let i = 0; i < 6; i += 1) other = mark(turn(other), true);
+  assert.deepStrictEqual([other.queue.length, other.got, other.missed.length, c.fireIsDone(other)], [7, 5, 1, true],
+    "a second try that is right still does not raise the score");
+  assert.deepStrictEqual([c.isDoubleTap(1000, 1100), c.isDoubleTap(1000, 1400), c.isDoubleTap(1000, 900)], [true, false, false],
+    "only a press just after the change counts as a double tap");
+  assert.strictEqual(c.fireIsDone(null), false);
+  const item = DATA.items.find((i) => i.id === "I-01");
+  const chain = DATA.chains["I-01"];
+  assert.deepStrictEqual(c.fireText({ id: "I-01", kind: "ask", index: 1 }, item, chain).answer, [item.ask[1][1]]);
+  assert.strictEqual(c.fireText({ id: "I-01", kind: "zero", index: 0 }, item, chain).question, chain.start);
+  assert.deepStrictEqual(c.fireText({ id: "I-01", kind: "zero", index: 0 }, item, chain).answer, chain.steps);
+  assert.strictEqual(c.fireText({ id: "I-01", kind: "point", index: 2 }, item, chain).question, item.say[2][0]);
+  const bare = c.fireText({ id: "I-01", kind: "zero", index: 0 }, item, undefined);
+  assert.deepStrictEqual([bare.question, bare.answer], [item.title, [item.root]], "without a chain it asks for the root idea");
+});
+
+check("the twist rotates and the start cue is cleaned", () => {
+  assert.deepStrictEqual([1, 2, 3, 4, 5].map((n) => c.twistFor({ n })), ["plain", "zero", "case", "short", "plain"]);
+  assert.deepStrictEqual([c.twistFor(undefined), c.twistFor({}), c.twistFor({ n: 0 })], ["plain", "plain", "plain"]);
+  c.TWISTS.forEach((key) => assert.ok(c.TWIST_WORDS[key].name && c.TWIST_WORDS[key].text, "twist " + key + " has no words"));
+  assert.strictEqual(c.cleanCue("  After   my morning\ncoffee.  "), "my morning coffee");
+  assert.deepStrictEqual([c.cleanCue(null), c.cleanCue(undefined), c.cleanCue(" . "), c.cleanCue("after"), c.cleanCue("After: ")], ["", "", "", "", ""]);
+  assert.strictEqual(c.cleanCue("afternoon tea"), "afternoon tea", "only the word after is dropped");
+  assert.strictEqual(c.cleanCue("a\tb\u0000c"), "a b c");
+  assert.strictEqual(c.cleanCue("tea‮"), "tea", "direction marks are dropped");
+  assert.strictEqual(c.cleanCue("x".repeat(59) + ". yyy"), "x".repeat(59), "no full stop is left at the cut");
+  assert.strictEqual(c.cleanCue("x".repeat(200)).length, c.CUE_MAX);
+  assert.strictEqual(c.cleanCue("<b>tea</b>"), "<b>tea</b>", "kept as plain characters: the page only ever shows it as text");
+});
+
+check("the examiner prompt carries the whole marking scheme", () => {
+  const lookup = {};
+  DATA.items.forEach((item) => { lookup[item.id] = item; });
+  DATA.items.forEach((item) => {
+    const text = c.promptFor(DATA, lookup, [item.id]);
+    assert.ok(text.includes(item.q) && text.includes(item.root), item.id + " question and root");
+    item.say.forEach((pair) => assert.ok(text.includes(pair[0] + ": " + pair[1]), item.id + " point " + pair[0]));
+    assert.ok(text.includes(DATA.chains[item.id].start) && text.includes(DATA.cases[item.id].name), item.id + " chain and case");
+    assert.ok(!/undefined|\[object/.test(text), item.id + " has a hole");
+    assert.ok(text.length < 6000, item.id + " prompt is " + text.length);
+    assert.ok(text.indexOf("follow-up") > 0 && text.indexOf("follow-up") < text.indexOf("Then mark me"), item.id + " marks before the follow-ups");
+  });
+  const pair = c.promptFor(DATA, lookup, ["I-01", "II-03"]);
+  assert.ok(pair.indexOf(lookup["I-01"].q) >= 0 && pair.indexOf(lookup["I-01"].q) < pair.indexOf(lookup["II-03"].q), "both cards, the first one first");
+  assert.strictEqual(c.promptFor(DATA, lookup, ["nope"]), "");
+  assert.strictEqual(c.promptFor(DATA, lookup, ["constructor"]), "", "a key every object inherits is not a card");
+  assert.strictEqual(c.promptFor(DATA, lookup, []), "");
+  assert.strictEqual(c.promptFor(DATA, lookup, ["I-01", "I-02", "I-03"]), "");
+  assert.ok(c.promptFor({}, lookup, ["I-01"]).includes(lookup["I-01"].q), "it works without chains and cases");
+});
+
+check("ten tools on the method tab", () => {
+  const best = DATA.method.best;
+  assert.ok(best.title && best.intro.length >= 1);
+  assert.strictEqual(best.rows.length, 10);
+  best.rows.forEach((row) => {
+    assert.ok(row.length === 3 && row[0].length >= 5 && row[1].length >= 40 && row[2].length >= 15, "tool " + row[0]);
+    assert.ok(!/[–—]/.test(row.join("")), row[0] + " has a dash");
+  });
+});
+
+check("the page loads every script and stylesheet, each after what it needs", () => {
+  const fs = require("fs");
+  const page = fs.readFileSync(path.join(base, "tools/page-fragment.html"), "utf8");
+  const at = (file) => page.indexOf("\"" + file + "\"");
+  ["data", "js", "css"].forEach((dir) => {
+    fs.readdirSync(path.join(base, dir)).filter((file) => /\.(js|css)$/.test(file)).forEach((file) => {
+      assert.ok(at(dir + "/" + file) >= 0, dir + "/" + file + " is not in the page");
+    });
+  });
+  [
+    ["js/coach.js", "js/schedule.js"], ["js/views-coach.js", "js/coach.js"], ["js/views-coach.js", "js/ui.js"],
+    ["js/views-today.js", "js/views-coach.js"], ["js/views-play.js", "js/views-coach.js"], ["js/app.js", "js/views-more.js"]
+  ].forEach(([later, earlier]) => assert.ok(at(later) > at(earlier), later + " must load after " + earlier));
 });
 
 check("timers", () => {

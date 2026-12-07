@@ -24,15 +24,16 @@
     again: { text: "This card is back", icon: "loop" }
   });
   var NEXT_LABEL = Object.freeze({
-    guess: "I said my guess", root: "Next", picture: "Next", point: "Next", "case": "Next", example: "Next",
+    guess: "I said my guess", zero: "Next", root: "Next", picture: "Next", point: "Next", "case": "Next", example: "Next",
     draw: "I drew it. Start speaking", brief: "Start speaking", say: "Done. Check me"
   });
 
   /** The screens of one play, in order. */
-  function screensFor(item, kind, pictureCount, hasCase) {
+  function screensFor(item, kind, pictureCount, hasCase, hasChain) {
     if (kind === "check") return ["check", "done"];
     if (kind === "again") return ["brief", "say", "check", "done"];
-    var screens = ["guess", "root"];
+    /* Understanding first: the idea is built from one fact before it is stated. */
+    var screens = hasChain ? ["guess", "zero", "root"] : ["guess", "root"];
     /* The story from the player's own field comes first: something concrete to hang the theory on. */
     if (hasCase) screens.push("case");
     for (var picture = 1; picture < pictureCount; picture += 1) screens.push("picture-" + picture);
@@ -83,6 +84,21 @@
       stepName("guess"),
       questionCard(ctx, "h1"),
       tip("Say out loud what you already know. One minute is enough. A wrong guess still helps the answer stick.")
+    ];
+  }
+
+  /** The idea built from zero. Each tap opens the next step, after the player has said what must follow. */
+  function zeroScreen(ctx) {
+    var chain = ctx.model.data.chains[ctx.item.id];
+    var shown = Math.min(ctx.play.zero, chain.steps.length);
+    var isComplete = shown >= chain.steps.length;
+    return [
+      stepName("build"),
+      h("h1", { "class": "screen-title", text: "Build it from zero" }),
+      ZV.coachViews.chainLadder(chain, shown, shown - 1),
+      tip(isComplete
+        ? "Three steps from one fact. If you blank at the exam, start from that fact and walk the same road."
+        : "Say out loud what must follow. Then open the next step.")
     ];
   }
 
@@ -176,6 +192,7 @@
     return [
       stepName("again"),
       questionCard(ctx, "h1"),
+      ZV.coachViews.twistBlock(ctx.model, ctx.item, ctx.record),
       labels.length ? h("section", { "class": "stack-tight" }, [
         h("p", { "class": "label", text: "Last time you missed" }),
         h("ul", { "class": "keys" }, labels),
@@ -285,7 +302,7 @@
   }
 
   var SCREENS = Object.freeze({
-    guess: guessScreen, root: rootScreen, picture: pictureScreen, point: pointScreen, "case": caseScreen, example: exampleScreen,
+    guess: guessScreen, zero: zeroScreen, root: rootScreen, picture: pictureScreen, point: pointScreen, "case": caseScreen, example: exampleScreen,
     ask: askScreen, draw: drawScreen, brief: briefScreen, say: sayScreen, check: checkScreen, done: doneScreen
   });
 
@@ -337,6 +354,8 @@
     var primary = null;
     if (screen.type === "ask" && !ctx.play.flipped[screen.index]) {
       primary = ui.button("Turn the card", "flip", { kind: "btn-go btn-big", id: "play-primary", data: { i: screen.index } });
+    } else if (screen.type === "zero" && ctx.play.zero < ctx.model.data.chains[ctx.item.id].steps.length) {
+      primary = ui.button("So what follows?", "reveal", { kind: "btn-go btn-big", id: "play-primary" });
     } else if (screen.type !== "check") {
       primary = ui.button(NEXT_LABEL[screen.type] || "Next", "next", { kind: "btn-go btn-big", iconAfter: "next", id: "play-primary" });
     }

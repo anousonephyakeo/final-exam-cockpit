@@ -1,0 +1,188 @@
+/* The coaching layer: the ladder from zero, the twist for a card that is back, quick fire,
+   the examiner prompt, the start cue and the ten tools. Tokens live in index.html. */
+
+/* ---------- from zero ---------- */
+.chain { display: grid; max-width: var(--measure); }
+.chain-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-5);
+  scroll-margin-block: 6rem 7rem;
+}
+.chain-step:last-child { padding-bottom: 0; }
+.chain:focus { outline: none; }
+/* the line that carries one step into the next */
+.chain-step::before {
+  content: "";
+  position: absolute;
+  top: 2.5rem;
+  bottom: 0;
+  left: calc(1.25rem - 1px);
+  width: 2px;
+  background: var(--edge);
+}
+.chain-step:last-child::before { display: none; }
+.chain-step.is-hidden::before { background: var(--line); }
+.chain-n {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--suit, var(--s1));
+  color: var(--on-solid);
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
+  font-weight: 800;
+  line-height: 1;
+}
+.chain-step.is-start .chain-n { background: var(--gold); }
+/* the last step is where the road arrives */
+.chain-step:last-child:not(.is-hidden):not(.is-start) .chain-n { border-color: var(--ink); background: var(--ink); color: var(--table); }
+.chain-step.is-hidden .chain-n { border-style: dashed; background: var(--card); color: var(--ink-2); }
+.chain-body { display: grid; gap: 2px; align-content: start; min-width: 0; padding-top: 0.15rem; }
+.chain-tag { color: var(--suit-deep, var(--s1-deep)); font-size: var(--fs-1); font-weight: 700; }
+.chain-body p { line-height: 1.42; }
+.screen .chain-body p { font-size: var(--fs-3); }
+.chain-hole {
+  display: block;
+  height: 2.5rem;
+  border: 2px dashed var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--felt);
+}
+.chain-step.is-fresh .chain-n { animation: pop 320ms var(--ease); }
+.chain-step.is-fresh .chain-body { animation: rise 260ms var(--ease); }
+
+/* ---------- the twist for a card that is back ---------- */
+.twist {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 2px dashed var(--edge);
+  border-radius: var(--r-card);
+  background: var(--gold-soft);
+}
+.twist .label { color: var(--ink); }
+.twist-name { font-size: var(--fs-4); font-weight: 800; }
+.twist p { max-width: var(--measure); }
+.twist-extra { font-weight: 700; }
+
+/* ---------- quick fire ---------- */
+.fire-band {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-4);
+  border: 2px solid var(--edge);
+  border-radius: var(--r-card);
+  background: var(--felt);
+}
+.fire-badge {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-solid);
+}
+.fire-band-text { display: grid; gap: 2px; min-width: 0; }
+.fire-band-text p { max-width: var(--measure); color: var(--ink-2); font-size: var(--fs-1); }
+.fire-card { display: flex; align-items: center; gap: 0.5em; min-width: 0; color: var(--ink-2); font-size: var(--fs-1); }
+.fire-card .suit-mark { color: var(--suit-deep); }
+.fire-card b { color: var(--suit-deep); font-family: var(--font-display); font-size: var(--fs-2); white-space: nowrap; }
+.fire-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fire .play-actions .btn { flex: 1; }
+.fire .play-actions .btn-quiet { flex: none; }
+.fire .done .pip.is-on { border-color: var(--edge); background: var(--gold); }
+.fire-missed { width: 100%; text-align: left; }
+@media (max-width: 34rem) {
+  .fire-band { grid-template-columns: auto minmax(0, 1fr); }
+  .fire-band .btn { grid-column: 1 / -1; }
+}
+
+/* ---------- the examiner prompt ---------- */
+.examiner { display: grid; gap: var(--sp-3); max-width: var(--measure); }
+.examiner-ok { font-weight: 700; }
+.examiner-text {
+  width: 100%;
+  min-height: 10rem;
+  padding: var(--sp-3);
+  border: 2px solid var(--edge);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-1);
+  resize: vertical;
+}
+
+/* ---------- the start cue ---------- */
+.cue { display: grid; gap: var(--sp-2); justify-items: start; }
+.cue-line { font-family: var(--font-display); font-size: var(--fs-3); font-weight: 600; line-height: 1.3; }
+.cue-line b {
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+.cue .btn-quiet { min-height: 2rem; padding: 0; }
+.cue-label { font-weight: 700; }
+.cue-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); width: 100%; }
+.cue-after { font-weight: 700; }
+.cue-row input {
+  flex: 1 1 9rem;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.4rem 0.7rem;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.cue-row input::placeholder { color: var(--ink-2); opacity: 1; }
+
+/* ---------- ten tools on the method tab ---------- */
+.best { display: grid; gap: var(--sp-2); counter-reset: best; }
+.best li { counter-increment: best; }
+.best details { border: 2px solid var(--line); border-radius: 12px; }
+.best details[open] { border-color: var(--edge); }
+.best summary {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 2px var(--sp-3);
+  padding: var(--sp-3);
+  cursor: pointer;
+}
+.best summary::before {
+  content: counter(best);
+  grid-row: span 2;
+  color: var(--gold-deep);
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.best-name { font-size: var(--fs-2); font-weight: 700; }
+.best-here { color: var(--ink-2); font-size: var(--fs-1); }
+.best-here b { color: var(--ink); }
+.best details p {
+  max-width: var(--measure);
+  padding: 0 var(--sp-3) var(--sp-3) calc(2.25rem + 2 * var(--sp-3));
+  color: var(--ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chain-step.is-fresh .chain-n, .chain-step.is-fresh .chain-body { animation: none; }
+}

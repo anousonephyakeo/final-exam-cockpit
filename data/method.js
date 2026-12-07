@@ -12,7 +12,7 @@
       ],
       steps: [
         ["Guess", "2 minutes", "Read the question and say out loud what you already know. Trying first, even badly, makes the explanation stick better than reading it cold."],
-        ["Build", "10 to 12 minutes", "Learn the item from its root idea. Draw the skeleton by hand on one page: five to seven keywords, one diagram, one example. Check the terms against your lecture notes."],
+        ["Build", "10 to 12 minutes", "Build the idea from zero: one fact, three steps, the root idea. Then draw the skeleton by hand on one page: five to seven keywords, one diagram, one example. Check the terms against your lecture notes."],
         ["Say", "5 minutes", "Close everything and speak the answer, 10 to 15 sentences, as if the committee sat in front of you. Record yourself if you can."],
         ["Check", "5 minutes", "Open the skeleton and mark what you missed. Write the biggest miss on your miss list and say the missing part. Then close the page and say the whole answer once more. Tap how it went."]
       ]
@@ -48,7 +48,7 @@
         ["1. Recall from memory", "One week after studying, students who had recalled a text three times remembered 61% of it. Students who had read it four times remembered 40%. Five minutes after studying the rereaders were ahead, 83% to 71%, which is why rereading feels better than it works. Your version is the Say step."],
         ["2. Spacing over days", "The largest average effect of ten study techniques in a 2021 analysis of 242 studies, with recall in second place. The lab rule for definitions is three correct recalls in the first session, then three more sessions on later days. Your version is the re-says this page schedules."],
         ["3. Sleep", "Losing a full night of sleep before learning harms memory about as much as a good technique helps it. Keep a fixed bedtime and never study through the night."],
-        ["4. Asking why", "Explaining to yourself why each statement is true has a medium effect. Your version is the Build step: keep asking why until you reach the root idea."],
+        ["4. Asking why", "Explaining to yourself why each statement is true has a medium effect. Your version is the chain from zero at the start of every card: say what must follow before you open the next step."],
         ["5. Explaining aloud and mock orals", "Teaching someone else has a medium effect that partly fades. For mock oral exams there are only observational studies, from surgery board exams. They are still the closest practice to your exam."],
         ["6. Drawing", "Things you draw are remembered better than things you write, tested mostly on word lists. Draw every diagram from memory."],
         ["7. Mixing topics", "Helps with pictures and maths and did harm with word material. The random draw on this page is exam practice, not a memory trick."],
@@ -57,12 +57,30 @@
       ],
       bars: [100, 96, 80, 62, 56, 46, 30, 22, 12],
       yours: [
-        "The Say step", "Cards come back by themselves", "A fixed bedtime", "The Build step",
+        "The Say step", "Cards come back by themselves", "A fixed bedtime", "From zero, in the Build step",
         "Explain a room, weekly mock", "Draw every picture from memory", "Only as exam practice",
         "Skip it", "Does not count as study"
       ],
       outro: [
         "Most of these studies measured how well people remember facts, and the effects on deep understanding were smaller. That is why every item starts from its root idea before you practise recalling it."
+      ]
+    },
+    best: {
+      title: "Ten tools from the best, and where each lives here",
+      intro: [
+        "Schools and firms known for hard thinking keep returning to the same few tools. Each one is already a step or a button in this deck, so there is nothing extra to plan. Tap a row to see where it comes from."
+      ],
+      rows: [
+        ["First principles", "Aristotle described a first principle, in one sense, as the point from which a thing is first known. Physicists and engineers work the same way: go down to facts nobody disputes, then reason up. Toyota's five whys is the same trip downwards: keep asking why until you reach the root cause.", "every card opens with one fact and three steps."],
+        ["Feynman technique", "Named after the physicist Richard Feynman, who was famous for explaining hard physics in plain words. He never published it as a method. Explain the idea to a beginner: the place where you get stuck is the gap.", "the plain-words twist when a card comes back."],
+        ["Retrieval practice", "One of the two study techniques that research rates highest: pull the answer out of your memory before you look at it.", "the Say step and Quick fire."],
+        ["Spaced repetition", "Hermann Ebbinghaus published his memory experiments in 1885. His results on how fast we forget are now called the forgetting curve. The same reviews spread over days hold far longer than reviews done in one sitting.", "cards come back after 1, 3, 7, 12 and 18 days."],
+        ["Case method", "Harvard Business School teaches its MBA mainly through the case method and says students read 500 cases in two years: a real situation first, the theory drawn out of it afterwards.", "a tech or security case on every card, and the case twist."],
+        ["Tutorial and oral defence", "At Oxford (tutorials) and Cambridge (supervisions) students discuss and defend their work with a tutor in very small groups, often two or three students, usually every week in term, and get questions straight back.", "the AI examiner on every card and the Mock exam."],
+        ["Deliberate practice", "Anders Ericsson and colleagues studied expert performers and described deliberate practice: highly structured practice with the explicit goal of getting better, immediate feedback and repetition.", "tap what you missed. Those points are asked first next time."],
+        ["Pyramid principle", "Barbara Minto's rule from her years at McKinsey: give the answer first, then the grouped reasons that support it.", "the five-finger answer and the 90-second twist."],
+        ["After-action review", "The US Army's after-action review asks what was supposed to happen, what did happen, what was right or wrong with it, and how to do the task to standard next time.", "the Check step and your miss list."],
+        ["If-then plan", "Peter Gollwitzer's research on implementation intentions: people who decide in advance when and where they will act follow through more often. A review of 94 tests found a medium to large effect.", "your start cue on the Today tab."]
       ]
     },
     elite: {
@@ -88,7 +106,8 @@
       ],
       rows: [
         ["Miss list", "Keep one sheet of paper per room. After every Check, write down the one thing you missed. Read only that line before you say the item again."],
-        ["Weekly mock", "Once a week, draw a pair on the Draw tab and answer it to a friend or to your phone camera, with the timer running."],
+        ["Weekly mock", "Once a week, draw a pair on the Mock exam tab and answer it to a friend, to your phone camera or to the AI examiner, with the timer running."],
+        ["AI examiner", "Every card has a button that copies an examiner prompt. Paste it into an AI chat, answer by voice and let it ask why. It marks you against the skeleton, so check anything surprising in your notes."],
         ["Explain a room", "When a room is finished, explain the whole room in simple words to someone who never studied business. The place where you get stuck is your gap."],
         ["Thesis defence", "Write three points per chapter and rehearse the ten minutes aloud. Ask your supervisor for a mock defence."]
       ]
@@ -126,7 +145,7 @@
     sources: {
       title: "Research behind the method",
       intro: [
-        "Checked on 1 and 2 December 2026. The evidence on students with ADHD is supportive but small and mixed, and most of it used facts and definitions, not spoken essay answers."
+        "Checked on 1, 2 and 7 December 2026. The evidence on students with ADHD is supportive but small and mixed, and most of it used facts and definitions, not spoken essay answers."
       ],
       rows: [
         ["Dunlosky et al. 2013, Psychological Science in the Public Interest. Practice testing and distributed practice rated high utility. Rereading, highlighting and summarising rated low.", "https://doi.org/10.1177/1529100612453266"],
@@ -153,7 +172,21 @@
         ["Biwer et al. 2023, British Journal of Educational Psychology. Planned breaks compared with self-regulated breaks.", "https://pubmed.ncbi.nlm.nih.gov/36859717/"],
         ["2025 meta-analysis, Journal of Global Health. Exercise and inhibitory control in adults with ADHD.", "https://jogh.org/2025/jogh-15-04025"],
         ["Safren et al. 2010, JAMA. Cognitive behavioural therapy for adults with ADHD.", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3641654"],
-        ["Solanto et al. 2010, American Journal of Psychiatry. Meta-cognitive therapy for adults with ADHD.", "https://pubmed.ncbi.nlm.nih.gov/20231319/"]
+        ["Solanto et al. 2010, American Journal of Psychiatry. Meta-cognitive therapy for adults with ADHD.", "https://pubmed.ncbi.nlm.nih.gov/20231319/"],
+        ["Aristotle, Metaphysics, Book 5, part 1, translated by W. D. Ross. Lists the senses of a beginning or first principle. One of them: the point from which a thing can first be known.", "https://classics.mit.edu/Aristotle/metaphysics.5.v.html"],
+        ["Toyota 2006, Toyota Traditions (archived official page). Taiichi Ohno's advice to ask why five times until the root cause shows.", "https://web.archive.org/web/20190326100957/https://www.toyota-global.com/company/toyota_traditions/quality/mar_apr_2006.html"],
+        ["Scott Young 2024. Young, who wrote up the study method under Feynman's name, calls it loosely based on Feynman.", "https://www.scotthyoung.com/blog/2024/03/26/5-keys-feynman-technique/"],
+        ["Ebbinghaus 1885, Memory: A Contribution to Experimental Psychology (English translation). How much is kept after hours and days.", "https://psychclassics.yorku.ca/Ebbinghaus/index.htm"],
+        ["Harvard Business School, The HBS Case Method. 500 cases read during the two-year MBA.", "https://www.hbs.edu/mba/academic-experience/Pages/the-hbs-case-method.aspx"],
+        ["University of Oxford, Personalised learning. Tutorials normally have two or three students and a tutor, once or twice a week.", "https://www.ox.ac.uk/admissions/undergraduate/student-life/exceptional-education/personalised-learning"],
+        ["University of Cambridge, Teaching and supervisions. Supervisions are small-group sessions with a subject specialist.", "https://www.undergraduate.study.cam.ac.uk/courses/teaching-supervisions"],
+        ["Ericsson, Krampe and Tesch-R\u00f6mer 1993, Psychological Review 100(3). The role of deliberate practice in expert performance.", "https://doi.org/10.1037/0033-295X.100.3.363"],
+        ["McKinsey alumni news on Barbara Minto (archived official page). With the firm from 1963 to 1973, where the pyramid idea became a course.", "https://web.archive.org/web/20230526195314/https://www.mckinsey.com/alumni/news-and-events/global-news/alumni-news/barbara-minto-mece-i-invented-it-so-i-get-to-say-how-to-pronounce-it"],
+        ["US Army 2021, Field Manual 7-0, Training. The four parts of an after-action review.", "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN35076-FM_7-0-000-WEB-1.pdf"],
+        ["Gollwitzer and Sheeran 2006, Advances in Experimental Social Psychology 38. If-then plans in 94 tests: a medium to large effect on reaching goals.", "https://doi.org/10.1016/S0065-2601(06)38002-1"],
+        ["Chi et al. 1994, Cognitive Science 18(3). Students prompted to explain each line of a text to themselves learned more than students who read it twice. A small study: 14 students against 10.", "https://doi.org/10.1207/s15516709cog1803_3"],
+        ["VanLehn 2011, Educational Psychologist 46(4). One-to-one human tutoring helps a lot, though less than the older two-sigma claim.", "https://doi.org/10.1080/00461520.2011.611369"],
+        ["Kestin et al. 2025, Scientific Reports 15. In one Harvard physics course (194 students, two lessons) a purpose-built AI tutor beat an active-learning class on a quiz right after the lesson. No exam or long-term result.", "https://doi.org/10.1038/s41598-025-97652-6"]
       ]
     }
   };

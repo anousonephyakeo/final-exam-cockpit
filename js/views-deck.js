@@ -123,6 +123,17 @@
     ]);
   }
 
+  function chainSection(model, id) {
+    var chain = (model.data.chains || {})[id];
+    if (!chain) return null;
+    return section("From zero", ZV.coachViews.chainLadder(chain, chain.steps.length, -1));
+  }
+
+  function examinerSection(model, item) {
+    return section("Get examined by an AI", ZV.coachViews.examinerBlock(model, [item.id],
+      "Copy a ready prompt, paste it into Claude or another AI chat, and answer by voice. It asks the question, marks you against the skeleton and asks why."));
+  }
+
   function watchSection(model, id) {
     var list = ui.watchList((model.data.learn || {})[id]);
     if (!list) return null;
@@ -157,6 +168,7 @@
     return h("div", { "class": "sheet suit-" + act }, [
       h("a", { "class": "btn btn-quiet", href: "#deck", id: "sheet-back" }, [ui.icon("back"), h("span", { text: "Back to the deck" })]),
       sheetHead(model, item, act),
+      chainSection(model, id),
       h("div", { "class": "root-card" }, [
         h("p", { "class": "label", text: "The root idea" }),
         h("p", { "class": "root-text", text: item.root })
@@ -172,6 +184,7 @@
       section("The committee may ask", h("div", { "class": "ask" }, item.ask.map(function (pair) {
         return h("details", {}, [h("summary", { text: pair[0] }), h("p", { text: pair[1] })]);
       }))),
+      examinerSection(model, item),
       section("Connects to", linkChips(model, item)),
       resetBlock(model, item)
     ]);

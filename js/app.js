@@ -6,8 +6,15 @@
   var doc = root.document;
 
   var TABS = Object.freeze(["today", "deck", "mock", "method"]);
+  /* Quick fire has its own address but no tab: it is opened from Today. */
+  var VIEWS = Object.freeze(TABS.concat(["fire"]));
+  var CUE_KEY = "zv-start-cue";
+  var NO_COPY = Object.freeze({ key: "", state: "" });
   var DEFAULT_PREP_MIN = 20;
   var TICK_MS = 500;
+  var ANNOUNCE_DELAY_MS = 60;
+  /* The key code browsers report while an input method is still composing a character. */
+  var COMPOSING_KEY_CODE = 229;
   var STATUS_TEXT = Object.freeze({
     local: "Progress is saved on this device.",
     connecting: "Progress is saved on this device. Connecting sync.",
@@ -21,7 +28,8 @@
     if (main) main.textContent = "The page files did not load completely. Reload the page to try again.";
   }
 
-  if (!DATA || !DATA.rooms || !DATA.method || !DATA.visuals || !ZV.playView || !ZV.deckView || !ZV.mockView || !ZV.createStore) {
+  if (!DATA || !DATA.rooms || !DATA.method || !DATA.visuals || !ZV.playView || !ZV.deckView || !ZV.mockView || !ZV.createStore ||
+    !ZV.coach || !ZV.coachViews) {
     showLoadError();
     return;
   }
@@ -45,9 +53,10 @@
   }
 
   var items = orderItems(DATA);
-  var lookup = {};
-  var indexOf = {};
-  var actOf = {};
+  /* No inherited keys: an id such as "constructor" finds nothing. */
+  var lookup = Object.create(null);
+  var indexOf = Object.create(null);
+  var actOf = Object.create(null);
   items.forEach(function (item, index) {
     lookup[item.id] = item;
     indexOf[item.id] = index;
@@ -62,7 +71,10 @@
     return { a: null, b: null, prepMin: prepMin, favourWeak: favourWeak, prep: timers.freshPrep(prepMin), speak: timers.freshSpeak() };
   }
 
-  var uiState = { cold: false, filter: "all", play: null, mock: freshMock(DEFAULT_PREP_MIN, true), confirm: "", notice: "", syncError: "", syncTyped: "", syncBusy: false };
+  var uiState = {
+    cold: false, filter: "all", play: null, fire: null, mock: freshMock(DEFAULT_PREP_MIN, true), confirm: "", notice: "",
+    syncError: "", syncTyped: "", syncBusy: false, copy: NO_COPY, cueTyped: "", cueEdit: false
+  };
   var lastScreenKey = "";
   var ticker = null;
   var noticeIsFresh = false;
@@ -76,7 +88,7 @@
     var name = (root.location.hash || "").replace("#", "");
     var match = /^(play|card)-((?:I|II)-\d\d)$/.exec(name);
     if (match && lookup[match[2]]) return { view: match[1], id: match[2] };
-    return { view: TABS.indexOf(name) >= 0 ? name : "today", id: "" };
+    return { view: VIEWS.indexOf(name) >= 0 ? name : "today", id: "" };
   }
 
   function go(name) {
@@ -91,8 +103,9 @@
     var realKind = kind || (schedule.isLearned(record) ? "again" : "new");
     return {
       id: id, kind: realKind, back: back,
-      screens: playKit.screensFor(lookup[id], realKind, (DATA.visuals[id] || []).length, Boolean((DATA.cases || {})[id])),
-      at: 0, missed: {}, flipped: {}, startedAt: Date.now(), speak: timers.freshSpeak(), result: null
+      screens: playKit.screensFor(lookup[id], realKind, (DATA.visuals[id] || []).length,
+        Boolean((DATA.cases || {})[id]), Boolean((DATA.chains || {})[id])),
+      at: 0, zero: 0, zeroAt: 0, missed: {}, flipped: {}, startedAt: Date.now(), speak: timers.freshSpeak(), result: null
     };
   }
 
@@ -133,6 +146,8 @@
   function step(delta) {
     var play = uiState.play;
     if (!play) return;
+    /* "So what follows?" turns into "Next" under the finger: a double tap on the last step must not skip ahead. */
+    if (delta > 0 && ZV.coach.isDoubleTap(play.zeroAt, Date.now())) return;
     var at = Math.min(play.screens.length - 1, Math.max(0, play.at + delta));
     var isDone = playKit.parse(play.screens[at]).type === "done";
     if (at === play.at || (isDone && !play.result)) return;
@@ -165,7 +180,134 @@
     var play = uiState.play;
     if (!play) return;
     var fresh = newPlay(play.id, "new", play.back);
-    setUi({ play: movedTo(fresh, fresh.screens.indexOf("root")) });
+    var from = fresh.screens.indexOf("zero");
+    setUi({ play: movedTo(fresh, from >= 0 ? from : fresh.screens.indexOf("root")) });
+  }
+
+  /** Open the next step of the chain from zero, read it out and bring it into view.
+      Focus stays on the button, so the next press needs no hunting. */
+  function reveal() {
+    var play = uiState.play;
+    var chain = play ? (DATA.chains || {})[play.id] : null;
+    if (!chain || play.zero >= chain.steps.length) return;
+    var index = play.zero;
+    setUi({ play: Object.assign({}, play, { zero: index + 1, zeroAt: Date.now() }) });
+    announce("So: " + chain.steps[index]);
+    var step = doc.getElementById("chain-" + index);
+    if (!step) return;
+    var isCalm = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    step.scrollIntoView({ block: "nearest", behavior: isCalm ? "auto" : "smooth" });
+  }
+
+  /* ---------- quick fire ---------- */
+
+  function freshFire() {
+    return ZV.coach.fireStart(ZV.coach.firePool(items, store.getState().items, DATA.chains), Math.random, Date.now());
+  }
+
+  /** A round is on screen: the address says quick fire and there is something to ask. */
+  function fireIsOn() {
+    return route().view === "fire" && Boolean(uiState.fire) && uiState.fire.total > 0;
+  }
+
+  /** Opening the quick-fire address starts a round. Leaving ends a round that is still running.
+      A finished one is kept, so coming back from a missed card shows the result again. */
+  function syncFireToRoute() {
+    var isFire = route().view === "fire";
+    var fire = uiState.fire;
+    var isKept = Boolean(fire) && fire.total > 0 && ZV.coach.fireIsDone(fire);
+    if (!isFire && fire && !isKept) uiState = Object.assign({}, uiState, { fire: null });
+    if (isFire && !uiState.fire) uiState = Object.assign({}, uiState, { fire: freshFire() });
+  }
+
+  /** "Start a round" always deals a new round, also when an old result is still kept. */
+  function startFire() {
+    uiState = Object.assign({}, uiState, { fire: freshFire() });
+    go("fire");
+  }
+
+  /* ---------- the examiner prompt and the start cue ---------- */
+
+  var announceTimer = null;
+
+  /** A line for screen readers. The element stays in the page and is emptied first,
+      so the same line twice in a row is read out twice. */
+  function announce(text) {
+    var live = doc.getElementById("live");
+    if (!live) return;
+    live.textContent = "";
+    root.clearTimeout(announceTimer);
+    announceTimer = root.setTimeout(function () { live.textContent = text; }, ANNOUNCE_DELAY_MS);
+  }
+
+  function copyExaminer(el) {
+    var key = el.dataset.ids || "";
+    var text = ZV.coach.promptFor(DATA, lookup, key.split("+"));
+    if (!text) return;
+    var startedOn = root.location.hash;
+    /* The browser answers a moment later. By then the viewer may be on another view. */
+    function isStillHere() {
+      return root.location.hash === startedOn;
+    }
+    function byHand() {
+      if (!isStillHere()) return;
+      setUi({ copy: { key: key, state: "manual" } });
+      var box = doc.getElementById("examiner-text");
+      if (box) {
+        box.focus();
+        box.select();
+      }
+      announce("The copy was not allowed. The prompt is on the page to copy by hand.");
+    }
+    function copied() {
+      if (!isStillHere()) return;
+      setUi({ copy: { key: key, state: "done" } });
+      announce("Examiner prompt copied.");
+    }
+    var clipboard = root.navigator ? root.navigator.clipboard : null;
+    if (!clipboard || !clipboard.writeText) {
+      byHand();
+      return;
+    }
+    try {
+      clipboard.writeText(text).then(copied, byHand);
+    } catch (error) {
+      byHand();
+    }
+  }
+
+  function readCue() {
+    try {
+      return ZV.coach.cleanCue(root.localStorage.getItem(CUE_KEY));
+    } catch (error) {
+      return "";
+    }
+  }
+
+  var cueText = readCue();
+
+  function storeCue(clean) {
+    cueText = clean;
+    try {
+      if (clean) root.localStorage.setItem(CUE_KEY, clean);
+      else root.localStorage.removeItem(CUE_KEY);
+    } catch (error) {
+      /* Without storage the cue lasts until the page is closed. */
+    }
+  }
+
+  /** Save what was typed. An empty field removes a cue that was set before. */
+  function saveCue() {
+    var field = doc.getElementById("cue-input");
+    var clean = ZV.coach.cleanCue(field ? field.value : "");
+    if (!clean && !cueText) {
+      focusById("cue-input");
+      return;
+    }
+    storeCue(clean);
+    setUi({ cueEdit: false, cueTyped: "" });
+    announce(clean ? "Start cue saved." : "Start cue removed.");
+    focusById(clean ? "cue-edit" : "cue-input");
   }
 
   /* ---------- mock exam ---------- */
@@ -195,6 +337,7 @@
     var play = uiState.play;
     var mock = uiState.mock;
     if (kind === "elapsed" && play) element.textContent = timers.formatClock(now - play.startedAt);
+    if (kind === "fire" && uiState.fire) element.textContent = timers.formatClock(now - uiState.fire.startedAt);
     if (kind === "mock-prep") element.textContent = timers.formatClock(timers.prepLeft(mock.prep, now));
     if (kind === "mock-speak") element.textContent = timers.formatClock(timers.speakElapsed(mock.speak, now));
     if (kind === "speak" && play) {
@@ -217,6 +360,7 @@
   function needsTicker() {
     var here = route();
     if (here.view === "play" && uiState.play) return screenType(uiState.play) !== "done";
+    if (here.view === "fire") return fireIsOn() && !ZV.coach.fireIsDone(uiState.fire);
     return here.view === "mock" && timers.isRunning(uiState.mock.prep, uiState.mock.speak);
   }
 
@@ -234,10 +378,10 @@
   function renderShell(model, here, isPlay) {
     var days = schedule.daysToExam(model.today);
     var isSaying = isPlay && screenType(uiState.play) === "say";
-    doc.body.className = (isPlay ? "is-playing" : "") + (isSaying ? " is-saying suit-" + actOf[uiState.play.id] : "");
+    doc.body.className = (isPlay || fireIsOn() ? "is-playing" : "") + (isSaying ? " is-saying suit-" + actOf[uiState.play.id] : "");
     doc.getElementById("stat-streak-n").textContent = String(progress.streak(model.days, model.today));
     doc.getElementById("stat-days").textContent = days > 0 ? days + " days left" : days === 0 ? "Exam today" : "Exam done";
-    var currentTab = here.view === "card" ? "deck" : here.view;
+    var currentTab = here.view === "card" ? "deck" : here.view === "fire" ? "today" : here.view;
     TABS.forEach(function (name) {
       var link = doc.getElementById("tab-" + name);
       if (name === currentTab) link.setAttribute("aria-current", "page");
@@ -332,7 +476,7 @@
     store.reset();
     noticeIsFresh = route().view !== "today";
     uiState = Object.assign({}, uiState, {
-      confirm: "", cold: false, play: null, mock: freshMock(DEFAULT_PREP_MIN, true),
+      confirm: "", cold: false, play: null, fire: null, mock: freshMock(DEFAULT_PREP_MIN, true),
       notice: "Progress erased. Every card is new again."
     });
     go("today");
@@ -341,6 +485,7 @@
   function viewFor(model, here, isPlay) {
     if (isPlay) return ZV.playView(model);
     if (here.view === "card") return ZV.sheetView(model, here.id);
+    if (here.view === "fire") return ZV.coachViews.fireView(model);
     if (here.view === "deck") return ZV.deckView(model);
     if (here.view === "mock") return ZV.mockView(model);
     if (here.view === "method") return ZV.methodView(model);
@@ -358,10 +503,13 @@
     var here = route();
     var play = uiState.play;
     var isPlay = here.view === "play" && Boolean(play);
-    var screenKey = isPlay ? "play:" + play.id + ":" + play.kind + ":" + play.at : here.view + ":" + here.id + ":" + uiState.cold;
+    var fire = here.view === "fire" ? uiState.fire : null;
+    var screenKey = isPlay ? "play:" + play.id + ":" + play.kind + ":" + play.at
+      : fire ? "fire:" + fire.startedAt + ":" + fire.at
+        : here.view + ":" + here.id + ":" + uiState.cold;
     var model = {
       data: DATA, items: items, lookup: lookup, indexOf: indexOf, actOf: actOf,
-      records: state.items, days: state.days, today: todayIso, now: Date.now(), ui: uiState,
+      records: state.items, days: state.days, today: todayIso, now: Date.now(), ui: uiState, cue: cueText,
       hand: progress.todayHand(items, state.items, todayIso),
       counts: schedule.tally(items, state.items),
       isFreshScreen: screenKey !== lastScreenKey
@@ -405,6 +553,24 @@
     rate: function (el) { rate(Number(el.dataset.rating)); },
     resay: resay,
     rebuild: rebuild,
+    reveal: reveal,
+    "fire-flip": function () {
+      if (!uiState.fire) return;
+      setUi({ fire: ZV.coach.fireFlip(uiState.fire, Date.now()) });
+      focusById("flip-answer");
+    },
+    "fire-mark": function (el) {
+      if (uiState.fire) setUi({ fire: ZV.coach.fireMark(uiState.fire, el.dataset.got === "1", Date.now()) });
+    },
+    "fire-start": startFire,
+    "fire-again": function () { setUi({ fire: freshFire() }); },
+    "fire-close": function () { go("today"); },
+    "copy-examiner": copyExaminer,
+    "cue-edit": function () {
+      setUi({ cueEdit: true, cueTyped: cueText });
+      focusById("cue-input");
+    },
+    "cue-save": saveCue,
     "play-close": function () { go(uiState.play ? uiState.play.back : "today"); },
     "cold-start": function () { setUi({ cold: true }); },
     "cold-stop": function () { setUi({ cold: false }); },
@@ -454,16 +620,30 @@
     }
   });
 
+  /* Typed text is remembered without a repaint, so a repaint for another reason does not wipe it. */
+  doc.addEventListener("input", function (event) {
+    var id = event.target ? event.target.id : "";
+    if (id === "cue-input") uiState = Object.assign({}, uiState, { cueTyped: event.target.value });
+    if (id === "sync-input") uiState = Object.assign({}, uiState, { syncTyped: event.target.value });
+  });
+
   function isTypingOrScrolling(target) {
     return Boolean(target && target.closest && target.closest("input, select, textarea, .v-scroll"));
   }
 
-  /* Arrow keys step through a play. Not while a key is held, not inside a field or a wide table,
-     and not on the last screen, where a stray key would start the next card. */
+  /* Arrow keys step through a play or a quick-fire round. Not while a key is held, not inside a field
+     or a wide table, and not on the last screen, where a stray key would start the next card. */
   doc.addEventListener("keydown", function (event) {
+    var isComposing = event.isComposing || event.keyCode === COMPOSING_KEY_CODE;
+    if (event.key === "Enter" && !isComposing && event.target && event.target.id === "cue-input") {
+      saveCue();
+      return;
+    }
     var play = uiState.play;
-    if (!play || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (isTypingOrScrolling(event.target) || screenType(play) === "done") return;
+    var fire = fireIsOn() ? uiState.fire : null;
+    if ((!play && !fire) || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (isTypingOrScrolling(event.target)) return;
+    if (play ? screenType(play) === "done" : ZV.coach.fireIsDone(fire)) return;
     var id = event.key === "ArrowRight" ? "play-primary" : event.key === "ArrowLeft" ? "play-back" : "";
     var button = id ? doc.getElementById(id) : null;
     if (button) button.click();
@@ -472,11 +652,12 @@
   root.addEventListener("hashchange", function () {
     /* Moving to another view closes an open confirmation and clears an old notice.
        The notice set by starting over survives the one move that takes the viewer to Today. */
-    if (uiState.confirm || uiState.notice) {
-      uiState = Object.assign({}, uiState, { confirm: "", notice: noticeIsFresh ? uiState.notice : "" });
-    }
+    uiState = Object.assign({}, uiState, {
+      confirm: "", notice: noticeIsFresh ? uiState.notice : "", copy: NO_COPY, cueEdit: false
+    });
     noticeIsFresh = false;
     syncPlayToRoute();
+    syncFireToRoute();
     render();
   });
 
@@ -485,6 +666,7 @@
   });
 
   syncPlayToRoute();
+  syncFireToRoute();
   render();
   store.connect();
 })(typeof window !== "undefined" ? window : globalThis);

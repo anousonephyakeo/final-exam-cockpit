@@ -202,8 +202,9 @@
       roadBlock(model),
       h("div", { "class": "hero" }, [
         nextBlock(model),
-        h("div", { "class": "hero-side" }, [goalBlock(model), weekBlock(model), deckBlock(model)])
+        h("div", { "class": "hero-side" }, [goalBlock(model), weekBlock(model), deckBlock(model), ZV.coachViews.cueBlock(model)])
       ]),
+      ZV.coachViews.fireBand(model),
       handBlock(model),
       coldBlock(model),
       h("p", { "class": "muted small", text: paceText(model) })
