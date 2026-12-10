@@ -68,6 +68,19 @@
     ]);
   }
 
+  /** One row of the short answer under a point: the note for the paper and the line to say. */
+  function examKit(ctx, index) {
+    var row = ctx.answer[index];
+    if (!row) return null;
+    return h("div", { "class": "stack-tight" }, [h("p", { "class": "label", text: "At the exam" }), ZV.answerViews.pair(row)]);
+  }
+
+  /** A block the player opens on purpose, after trying alone. The ids keep it open, and keep the focus on its
+      title, when the screen is drawn again. */
+  function peek(id, title, body, note) {
+    return h("details", { "class": "more", id: id }, [h("summary", { id: id + "-summary", text: title }), body, h("p", { text: note })]);
+  }
+
   /** Optional videos for people who would rather watch before they read. */
   function watchBlock(ctx) {
     var list = ui.watchList((ctx.model.data.learn || {})[ctx.item.id]);
@@ -134,6 +147,7 @@
       h("p", { "class": "point-n", text: "Point " + (index + 1) + " of " + ctx.item.say.length }),
       h("h1", { "class": "point-label", text: point[0] }),
       h("p", { "class": "point-text", text: point[1] }),
+      examKit(ctx, index),
       h("div", { "class": "trail", "aria-label": "Your skeleton so far" }, trail)
     ];
   }
@@ -155,6 +169,7 @@
       stepName("build"),
       h("h1", { "class": "screen-title", text: "The textbook example" }),
       h("p", { "class": "point-text", text: ctx.item.eg }),
+      examKit(ctx, ctx.item.say.length),
       tip("At the exam, give this one first, then add the tech case. Two examples from two worlds show you understand the idea.")
     ];
   }
@@ -181,7 +196,9 @@
       h("h1", { "class": "screen-title", text: "Draw your skeleton" }),
       tip("One page, by hand, from memory: these keywords" + (mustDraw ? " and the picture." : ".")),
       h("ul", { "class": "keys" }, ctx.item.say.map(function (pair) { return h("li", { text: pair[0] }); })),
-      mustDraw ? tip("This card has a picture the committee may ask you to draw. Draw it now without looking.") : null
+      mustDraw ? tip("This card has a picture the committee may ask you to draw. Draw it now without looking.") : null,
+      ctx.answer.length ? peek("draw-model", "Compare with a model page", ZV.answerViews.page(ctx.answer),
+        "Your page does not need the same words. It needs the same ideas, in an order you can speak from.") : null
     ];
   }
 
@@ -250,6 +267,8 @@
       stepName("check"),
       h("h1", { "class": "screen-title", text: "Tap every point you missed" }),
       h("ul", { "class": "miss-list" }, rows),
+      ctx.answer.length ? peek("check-answer", "Read the short answer", ZV.answerViews.script(ctx.answer),
+        "These are the sentences to say, in order. Read them once, then close this and say them.") : null,
       again,
       h("section", { "class": "stack-tight" }, [
         h("h2", { "class": "h-block", text: missed.length ? ui.plural(missed.length, "point") + " missed. How did it go?" : "Nothing missed. How did it go?" }),
@@ -367,7 +386,8 @@
     var item = model.lookup[play.id];
     var ctx = {
       model: model, play: play, item: item, act: model.actOf[item.id], now: model.now,
-      record: model.records[item.id], pictures: model.data.visuals[item.id] || []
+      record: model.records[item.id], pictures: model.data.visuals[item.id] || [],
+      answer: ZV.coach.answerFor(model.data, item)
     };
     var screen = parse(play.screens[play.at]);
     var body = SCREENS[screen.type](ctx, screen.index);

@@ -7,6 +7,8 @@
   var ui = ZV.ui;
   var h = ui.h;
 
+  var ANSWER_INTRO = "For each point: the note for your exam paper, and the sentences to say. " +
+    "Said calmly, the whole answer takes two to three minutes.";
   var FILTERS = Object.freeze([
     { value: "all", label: "All 40" },
     { value: "A", label: "A list" },
@@ -123,6 +125,17 @@
     ]);
   }
 
+  /** What to write and what to say, point by point. A card without an answer shows nothing here. */
+  function answerSection(model, item) {
+    var rows = ZV.coach.answerFor(model.data, item);
+    if (rows.length === 0) return null;
+    return h("section", { "class": "section", id: "sheet-answer" }, [
+      h("h2", { "class": "h-block", text: "The short answer" }),
+      h("p", { "class": "muted small", text: ANSWER_INTRO }),
+      ZV.answerViews.list(rows)
+    ]);
+  }
+
   function chainSection(model, id) {
     var chain = (model.data.chains || {})[id];
     if (!chain) return null;
@@ -168,6 +181,7 @@
     return h("div", { "class": "sheet suit-" + act }, [
       h("a", { "class": "btn btn-quiet", href: "#deck", id: "sheet-back" }, [ui.icon("back"), h("span", { text: "Back to the deck" })]),
       sheetHead(model, item, act),
+      answerSection(model, item),
       chainSection(model, id),
       h("div", { "class": "root-card" }, [
         h("p", { "class": "label", text: "The root idea" }),

@@ -1,4 +1,5 @@
-/* One-run check of the data and the pure logic. Usage: node test/check.js */
+/* One-run check of the data, the pure logic and the card views, which are built on a page made of
+   plain objects. Usage: node test/check.js */
 "use strict";
 const assert = require("assert");
 const path = require("path");
@@ -7,6 +8,7 @@ const base = path.join(__dirname, "..");
 [
   "data/rooms.js", "data/method.js", "data/act1.js", "data/act2.js", "data/act3.js",
   "data/act4.js", "data/act5.js", "data/visuals-a.js", "data/visuals-b.js", "data/learn.js", "data/covers.js", "data/cases.js", "data/chains.js",
+  "data/answers-1.js", "data/answers-2.js", "data/answers-3.js", "data/answers-4.js", "data/answers-5.js",
   "js/schedule.js", "js/progress.js", "js/timers.js", "js/coach.js", "js/store.js", "js/visual-spec.js"
 ].forEach((file) => require(path.join(base, file)));
 
@@ -327,6 +329,79 @@ check("every card is built from zero in three steps", () => {
   });
 });
 
+/* ---------- the short answer: what to write and what to say ---------- */
+
+const SAY_SENTENCES_MAX = 3;
+const SAY_SENTENCE_WORDS_MAX = 22;
+const NOTE_LENGTH = Object.freeze({ min: 8, max: 90 });
+/* Read aloud at an easy pace, the whole short answer takes two to three minutes. */
+const ANSWER_WORDS = Object.freeze({ min: 120, max: 300 });
+const NOT_SAYABLE = /[=→↑↓÷×+()[\]\/]/;
+
+function wordCount(text) {
+  return text.trim().split(/\s+/).length;
+}
+
+function sentencesOf(text) {
+  return text.split(/(?<=[.?!])\s+/).filter(Boolean);
+}
+
+check("every card has a short answer: one note to write and one line to say for each point", () => {
+  const ids = DATA.items.map((i) => i.id);
+  assert.deepStrictEqual(Object.keys(DATA.answers).sort(), ids.slice().sort());
+  DATA.items.forEach((item) => {
+    const answer = DATA.answers[item.id];
+    assert.deepStrictEqual(Object.keys(answer), ["points", "example"], item.id);
+    assert.strictEqual(answer.points.length, item.say.length, item.id + " needs one answer line for each point of its skeleton");
+    const pairs = answer.points.concat([answer.example]);
+    pairs.forEach((pair, index) => {
+      const where = item.id + " line " + (index + 1);
+      assert.ok(Array.isArray(pair) && pair.length === 2 && pair.every((text) => typeof text === "string"), where + " is not a pair of texts");
+      const [note, say] = pair;
+      assert.ok(note.length >= NOTE_LENGTH.min && note.length <= NOTE_LENGTH.max, where + " note is " + note.length + " characters");
+      assert.ok(note === note.trim() && say === say.trim(), where + " has a space at an end");
+      assert.ok(/[.?!]$/.test(say), where + " does not end as a sentence");
+      const parts = sentencesOf(say);
+      assert.ok(parts.length >= 1 && parts.length <= SAY_SENTENCES_MAX, where + " has " + parts.length + " sentences");
+      parts.forEach((part) => assert.ok(wordCount(part) <= SAY_SENTENCE_WORDS_MAX, where + " has a sentence of " + wordCount(part) + " words: " + part));
+      assert.ok(!NOT_SAYABLE.test(say), where + " has a sign that cannot be said aloud");
+      assert.ok(!/[–—]/.test(note + say), where + " has a dash");
+    });
+    const total = pairs.reduce((sum, pair) => sum + wordCount(pair[1]), 0);
+    assert.ok(total >= ANSWER_WORDS.min && total <= ANSWER_WORDS.max, item.id + " is " + total + " words to say");
+  });
+  /* A card written in two files would quietly keep only the later one. */
+  const fs = require("fs");
+  const written = [1, 2, 3, 4, 5].flatMap((n) => {
+    const text = fs.readFileSync(path.join(base, "data/answers-" + n + ".js"), "utf8");
+    return Array.from(text.matchAll(/^\s*"((?:I|II)-\d\d)":\s*\{/gm), (match) => match[1]);
+  });
+  assert.deepStrictEqual(written.slice().sort(), ids.slice().sort(), "each card's answer is written exactly once");
+});
+
+check("answer rows: each point of the skeleton with its note and its line, the example last", () => {
+  const item = DATA.items.find((i) => i.id === "I-01");
+  const answer = DATA.answers["I-01"];
+  const rows = c.answerRows(item, answer);
+  assert.strictEqual(rows.length, item.say.length + 1);
+  assert.deepStrictEqual(rows[2], { label: item.say[2][0], write: answer.points[2][0], say: answer.points[2][1] });
+  assert.deepStrictEqual(rows[rows.length - 1], { label: c.EXAMPLE_LABEL, write: answer.example[0], say: answer.example[1] });
+  assert.ok(Object.isFrozen(rows) && Object.isFrozen(rows[0]), "rows cannot be edited in place");
+  [undefined, null, "text", {}, { points: answer.points }, { points: "x", example: answer.example },
+    { points: answer.points.slice(1), example: answer.example }, { points: answer.points, example: ["only a note"] },
+    { points: answer.points.map(() => ["note", ""]), example: answer.example },
+    { points: answer.points.map(() => ["note", 7]), example: answer.example }
+  ].forEach((broken) => assert.deepStrictEqual(c.answerRows(item, broken), [], "an answer that does not fit the skeleton is not shown"));
+  assert.deepStrictEqual(c.answerRows(undefined, answer), []);
+  assert.deepStrictEqual(c.answerFor(DATA, item), rows, "the rows of a card are looked up by its id");
+  assert.deepStrictEqual(c.answerFor({}, item), [], "data without answers gives no rows");
+  assert.deepStrictEqual(c.answerFor(DATA, undefined), []);
+  assert.deepStrictEqual(c.answerFor(DATA, { id: "constructor", say: [] }), [], "an id is never read from the map's prototype");
+  DATA.items.forEach((each) => {
+    assert.strictEqual(c.answerRows(each, DATA.answers[each.id]).length, each.say.length + 1, each.id);
+  });
+});
+
 check("quick fire asks only about played cards and no card takes over a round", () => {
   const items = DATA.items;
   const R = s.RATING;
@@ -457,6 +532,138 @@ check("ten tools on the method tab", () => {
   });
 });
 
+/* ---------- the card views, built on a page made of plain objects ---------- */
+
+function fakeDocument() {
+  function element(tag) {
+    return {
+      tag: tag, attrs: {}, children: [], textContent: "",
+      setAttribute(name, value) { this.attrs[name] = value; },
+      appendChild(child) { this.children.push(child); return child; }
+    };
+  }
+  return {
+    createElement: element,
+    createElementNS: (_namespace, tag) => element(tag),
+    createTextNode: (text) => ({ tag: "#text", attrs: {}, children: [], textContent: text })
+  };
+}
+
+function textOf(node) {
+  return [node.textContent].concat(node.children.map(textOf)).filter(Boolean).join(" ");
+}
+
+function findAll(node, test) {
+  return (test(node) ? [node] : []).concat(...node.children.map((child) => findAll(child, test)));
+}
+
+function hasClass(name) {
+  return (node) => String(node.attrs["class"] || "").split(" ").includes(name);
+}
+
+globalThis.document = fakeDocument();
+["js/ui.js", "js/visuals.js", "js/views-coach.js", "js/views-answer.js", "js/views-play.js", "js/views-deck.js"]
+  .forEach((file) => require(path.join(base, file)));
+
+function viewModel(play) {
+  const lookup = {};
+  const indexOf = {};
+  const actOf = {};
+  DATA.items.forEach((item, index) => { lookup[item.id] = item; indexOf[item.id] = index; });
+  DATA.rooms.forEach((room) => room.items.forEach((id) => { actOf[id] = room.act; }));
+  return {
+    data: DATA, items: DATA.items, lookup: lookup, indexOf: indexOf, actOf: actOf, records: {}, days: {},
+    today: "2026-12-10", now: 0, cue: "", isFreshScreen: false,
+    ui: { play: play, confirm: "", filter: "all", copy: { key: "", state: "" } },
+    hand: p.todayHand(DATA.items, {}, "2026-12-10"), counts: s.tally(DATA.items, {})
+  };
+}
+
+function playOf(item, kind) {
+  const screens = globalThis.ZV.playKit.screensFor(item, kind, DATA.visuals[item.id].length, true, true);
+  return { id: item.id, kind: kind, back: "today", screens: screens, at: 0, zero: 3, zeroAt: 0, missed: {}, flipped: {}, startedAt: 0, speak: t.freshSpeak(), result: null };
+}
+
+function screenText(item, play, name) {
+  const at = play.screens.indexOf(name);
+  assert.ok(at >= 0, item.id + " has no " + name + " screen");
+  return textOf(globalThis.ZV.playView(viewModel(Object.assign({}, play, { at: at }))));
+}
+
+check("the open card shows the whole short answer: every note and every line", () => {
+  DATA.items.forEach((item) => {
+    const sheet = globalThis.ZV.sheetView(viewModel(null), item.id);
+    const blocks = findAll(sheet, hasClass("answer"));
+    assert.strictEqual(blocks.length, 1, item.id + " shows the short answer once");
+    const rows = findAll(blocks[0], (node) => node.tag === "li");
+    assert.strictEqual(rows.length, item.say.length + 1, item.id + " rows");
+    const text = textOf(blocks[0]);
+    c.answerRows(item, DATA.answers[item.id]).forEach((row) => {
+      assert.ok(text.includes(row.label) && text.includes(row.write) && text.includes(row.say), item.id + " " + row.label);
+    });
+  });
+  const bare = Object.assign({}, viewModel(null), { data: Object.assign({}, DATA, { answers: undefined }) });
+  assert.strictEqual(findAll(globalThis.ZV.sheetView(bare, "I-01"), hasClass("answer")).length, 0, "without answers the card opens as before");
+});
+
+check("playing a card: each point teaches its note and its line, and nothing can be read while speaking", () => {
+  DATA.items.forEach((item) => {
+    const answer = DATA.answers[item.id];
+    const play = playOf(item, "new");
+    answer.points.forEach((pair, index) => {
+      const text = screenText(item, play, "point-" + index);
+      assert.ok(text.includes(item.say[index][1]), item.id + " point " + (index + 1) + " keeps its explanation");
+      assert.ok(text.includes(pair[0]) && text.includes(pair[1]), item.id + " point " + (index + 1) + " shows what to write and say");
+    });
+    const example = screenText(item, play, "example");
+    assert.ok(example.includes(item.eg) && example.includes(answer.example[0]) && example.includes(answer.example[1]), item.id + " example");
+    const draw = screenText(item, play, "draw");
+    const check = screenText(item, play, "check");
+    const say = screenText(item, play, "say");
+    answer.points.concat([answer.example]).forEach((pair) => {
+      assert.ok(draw.includes(pair[0]), item.id + " the model page lists every note");
+      assert.ok(check.includes(pair[1]), item.id + " the check offers every line to read again");
+      assert.ok(!say.includes(pair[0]) && !say.includes(pair[1]), item.id + " shows nothing of the answer while speaking");
+    });
+  });
+  const item = DATA.items[0];
+  /* The page keeps an opened block open by its id, and the focus on its title by the title's id. */
+  [["draw", "draw-model"], ["check", "check-answer"]].forEach(([name, id]) => {
+    const play = playOf(item, "new");
+    const screen = globalThis.ZV.playView(viewModel(Object.assign({}, play, { at: play.screens.indexOf(name) })));
+    const blocks = findAll(screen, (node) => node.tag === "details" && node.attrs.id !== undefined);
+    assert.deepStrictEqual(blocks.map((node) => node.attrs.id), [id], name + " has one block to open");
+    assert.strictEqual(blocks[0].attrs.open, undefined, id + " starts closed");
+    assert.deepStrictEqual(findAll(blocks[0], (node) => node.tag === "summary").map((node) => node.attrs.id), [id + "-summary"]);
+  });
+  const back = playOf(item, "again");
+  assert.deepStrictEqual(back.screens, ["brief", "say", "check", "done"], "a card that is back still goes straight to speaking");
+  assert.ok(!screenText(item, back, "brief").includes(DATA.answers[item.id].points[0][1]), "and does not show the answer first");
+  assert.ok(screenText(item, back, "check").includes(DATA.answers[item.id].points[0][1]));
+  const bare = Object.assign({}, viewModel(Object.assign({}, playOf(item, "new"), { at: playOf(item, "new").screens.indexOf("point-0") })),
+    { data: Object.assign({}, DATA, { answers: undefined }) });
+  assert.strictEqual(findAll(globalThis.ZV.playView(bare), hasClass("kit")).length, 0, "without answers a point shows only its explanation");
+});
+
+check("a block the reader opened stays open when the same screen is drawn again", () => {
+  const ui = globalThis.ZV.ui;
+  const asked = [];
+  const main = { querySelectorAll(selector) { asked.push(selector); return [{ id: "draw-model" }, { id: "check-answer" }]; } };
+  assert.deepStrictEqual(ui.openBlocks(main), ["draw-model", "check-answer"]);
+  assert.deepStrictEqual(asked, ["details[open][id]"], "only opened blocks that have an id are remembered");
+  assert.deepStrictEqual(ui.openBlocks({ querySelectorAll: () => [] }), []);
+  const block = { tagName: "DETAILS", open: false };
+  const other = { tagName: "DIV", open: false };
+  globalThis.document.getElementById = (id) => ({ "check-answer": block, view: other })[id] || null;
+  try {
+    ui.reopenBlocks(["check-answer", "view", "gone"]);
+  } finally {
+    delete globalThis.document.getElementById;
+  }
+  assert.strictEqual(block.open, true);
+  assert.strictEqual(other.open, false, "an id that now belongs to something else is left alone");
+});
+
 check("the page loads every script and stylesheet, each after what it needs", () => {
   const fs = require("fs");
   const page = fs.readFileSync(path.join(base, "tools/page-fragment.html"), "utf8");
@@ -468,7 +675,9 @@ check("the page loads every script and stylesheet, each after what it needs", ()
   });
   [
     ["js/coach.js", "js/schedule.js"], ["js/views-coach.js", "js/coach.js"], ["js/views-coach.js", "js/ui.js"],
-    ["js/views-today.js", "js/views-coach.js"], ["js/views-play.js", "js/views-coach.js"], ["js/app.js", "js/views-more.js"]
+    ["js/views-today.js", "js/views-coach.js"], ["js/views-play.js", "js/views-coach.js"], ["js/app.js", "js/views-more.js"],
+    ["js/app.js", "data/answers-5.js"], ["js/views-answer.js", "js/ui.js"], ["js/views-play.js", "js/views-answer.js"],
+    ["js/views-deck.js", "js/views-answer.js"], ["js/views-play.js", "js/coach.js"]
   ].forEach(([later, earlier]) => assert.ok(at(later) > at(earlier), later + " must load after " + earlier));
 });
 

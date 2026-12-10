@@ -1,5 +1,5 @@
 /* The coaching layer on top of the deck: quick-fire rounds, the twist for a card that is back,
-   the examiner prompt for an AI chat, and the start cue. Pure functions, no page access. */
+   the examiner prompt for an AI chat, the start cue and the short answer. Pure functions, no page access. */
 (function (root) {
   "use strict";
   var ZV = (root.ZV = root.ZV || {});
@@ -15,6 +15,8 @@
   /* When a button changes its job under the finger ("Turn the card" becomes "Got it"), a double tap
      must not press the new one: a press this soon after the change is ignored. */
   var SWAP_GUARD_MS = 400;
+  var EXAMPLE_LABEL = "Example";
+  var NO_ROWS = Object.freeze([]);
 
   /** A value the map itself holds. An id such as "constructor" finds nothing. */
   function own(map, key) {
@@ -225,11 +227,37 @@
       .replace(/[\s.,;:!]+$/, "");
   }
 
+  /* ---------- the short answer ---------- */
+
+  function isAnswerPair(pair) {
+    return Array.isArray(pair) && pair.length === 2 &&
+      pair.every(function (text) { return typeof text === "string" && text.length > 0; });
+  }
+
+  /** A card's short answer as rows: each point of the skeleton with the note to write and the line to say,
+      then the example. An answer that does not fit the card's skeleton gives no rows. */
+  function answerRows(item, answer) {
+    var points = answer && answer.points;
+    if (!item || !Array.isArray(item.say) || !Array.isArray(points) || points.length !== item.say.length) return NO_ROWS;
+    var pairs = points.concat([answer.example]);
+    if (!pairs.every(isAnswerPair)) return NO_ROWS;
+    return Object.freeze(pairs.map(function (pair, index) {
+      var label = index < points.length ? item.say[index][0] : EXAMPLE_LABEL;
+      return Object.freeze({ label: label, write: pair[0], say: pair[1] });
+    }));
+  }
+
+  /** The rows for one card, looked up in the data. A card without an answer gives no rows. */
+  function answerFor(data, item) {
+    return item ? answerRows(item, own(data && data.answers, item.id)) : NO_ROWS;
+  }
+
   ZV.coach = Object.freeze({
     ROUND_SIZE: ROUND_SIZE,
     CUE_MAX: CUE_MAX,
     TWISTS: TWISTS,
     TWIST_WORDS: TWIST_WORDS,
+    EXAMPLE_LABEL: EXAMPLE_LABEL,
     isDoubleTap: isDoubleTap,
     firePool: firePool,
     fireRound: fireRound,
@@ -242,6 +270,8 @@
     examinerPrompt: examinerPrompt,
     pairPrompt: pairPrompt,
     promptFor: promptFor,
-    cleanCue: cleanCue
+    cleanCue: cleanCue,
+    answerRows: answerRows,
+    answerFor: answerFor
   });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -68,6 +68,19 @@
     return element;
   }
 
+  /** The ids of the blocks the reader opened inside a container. Only a <details> with an id is remembered. */
+  function openBlocks(container) {
+    return Array.prototype.map.call(container.querySelectorAll("details[open][id]"), function (block) { return block.id; });
+  }
+
+  /** Open these blocks again after a redraw. An id that now belongs to something else is left alone. */
+  function reopenBlocks(ids) {
+    ids.forEach(function (id) {
+      var block = doc.getElementById(id);
+      if (block && block.tagName === "DETAILS") block.open = true;
+    });
+  }
+
   /** Create an SVG element. */
   function s(tag, attrs, children) {
     var element = doc.createElementNS(SVG_NS, tag);
@@ -194,6 +207,8 @@
 
   ZV.ui = Object.freeze({
     h: h,
+    openBlocks: openBlocks,
+    reopenBlocks: reopenBlocks,
     cover: cover,
     watchList: watchList,
     s: s,

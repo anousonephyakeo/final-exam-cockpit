@@ -13,6 +13,8 @@
   top: env(safe-area-inset-top, 0px);
   z-index: var(--z-play);
   display: grid;
+  /* A long card title must shorten with an ellipsis, not widen the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
   padding-block: var(--sp-3) var(--sp-2);
   background: var(--table);

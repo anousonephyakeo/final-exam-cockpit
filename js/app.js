@@ -29,7 +29,7 @@
   }
 
   if (!DATA || !DATA.rooms || !DATA.method || !DATA.visuals || !ZV.playView || !ZV.deckView || !ZV.mockView || !ZV.createStore ||
-    !ZV.coach || !ZV.coachViews) {
+    !ZV.coach || !ZV.coachViews || !ZV.answerViews) {
     showLoadError();
     return;
   }
@@ -516,8 +516,11 @@
     };
     var main = doc.getElementById("view");
     var activeId = doc.activeElement ? doc.activeElement.id : "";
+    /* Drawing the same screen again must not close what the reader opened. */
+    var opened = model.isFreshScreen ? [] : ZV.ui.openBlocks(main);
     renderShell(model, here, isPlay);
     main.replaceChildren(viewFor(model, here, isPlay));
+    ZV.ui.reopenBlocks(opened);
     if (model.isFreshScreen && lastScreenKey) {
       root.scrollTo(0, 0);
       main.focus({ preventScroll: true });

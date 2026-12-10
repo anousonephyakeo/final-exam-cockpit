@@ -12,7 +12,7 @@
       ],
       steps: [
         ["Guess", "2 minutes", "Read the question and say out loud what you already know. Trying first, even badly, makes the explanation stick better than reading it cold."],
-        ["Build", "10 to 12 minutes", "Build the idea from zero: one fact, three steps, the root idea. Then draw the skeleton by hand on one page: five to seven keywords, one diagram, one example. Check the terms against your lecture notes."],
+        ["Build", "10 to 12 minutes", "Build the idea from zero: one fact, three steps, the root idea. Learn each point with its short answer: the note to write on your exam paper and the sentences to say. Then draw the skeleton by hand on one page: five to seven keywords, one diagram, one example. Check the terms against your lecture notes."],
         ["Say", "5 minutes", "Close everything and speak the answer, 10 to 15 sentences, as if the committee sat in front of you. Record yourself if you can."],
         ["Check", "5 minutes", "Open the skeleton and mark what you missed. Write the biggest miss on your miss list and say the missing part. Then close the page and say the whole answer once more. Tap how it went."]
       ]

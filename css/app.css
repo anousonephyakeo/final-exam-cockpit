@@ -170,6 +170,11 @@ a { color: inherit; }
   .view { padding-bottom: var(--sp-7); }
   .foot { padding-bottom: var(--sp-6); }
 }
+/* Where the name has no room, on a phone and on a tablet held upright with the tabs in the top bar,
+   it stays for screen readers only. */
+@media (max-width: 34rem), (min-width: 48rem) and (max-width: 52rem) {
+  .brand span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 body.is-playing .bar,
 body.is-playing .foot { display: none; }
 body.is-playing .view { padding-block: 0; }
@@ -593,7 +598,6 @@ body.is-playing .view { padding-block: 0; }
   .timers, .pile { grid-template-columns: minmax(0, 1fr); }
   .pairs > div { grid-template-columns: minmax(0, 1fr); }
   .rank summary { grid-template-columns: minmax(0, 1fr); }
-  .brand span:last-child { display: none; }
 }
 
 /* ---------- photos, videos, starting over ---------- */

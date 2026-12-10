@@ -1,0 +1,84 @@
+/* The short answer: the note for the exam paper and the line to say, point by point.
+   Tokens live in index.html. */
+
+/* ---------- one row: the note is a stub torn off above the spoken line ---------- */
+.kit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: var(--measure);
+  overflow: hidden;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.kit-part {
+  display: grid;
+  gap: var(--sp-1);
+  align-content: start;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+}
+.kit-write { border-bottom: 2px dashed var(--edge); background: var(--felt); }
+.kit-say { background: var(--suit-soft); }
+.kit-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--suit-deep);
+  font-size: var(--fs-1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.kit-tag .ico { width: 1.1em; height: 1.1em; }
+.kit-text { overflow-wrap: anywhere; }
+.kit-write .kit-text { font-family: var(--font-display); font-weight: 600; line-height: 1.3; }
+.kit-say .kit-text { line-height: 1.5; }
+.screen .kit-text { font-size: var(--fs-3); }
+.screen .kit-say .kit-text { line-height: 1.45; }
+
+/* ---------- the whole answer on an open card ---------- */
+.answer { display: grid; gap: var(--sp-4); counter-reset: answer; }
+.answer-row { display: grid; gap: var(--sp-2); min-width: 0; counter-increment: answer; }
+.answer-label {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-2);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.answer-label::before {
+  content: counter(answer);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--suit);
+  color: var(--on-solid);
+  font-family: var(--font-body);
+  font-size: var(--fs-1);
+}
+/* On a wide page the notes line up in one column: read down it and you have the page to write. */
+@media (min-width: 40rem) {
+  .answer .kit { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); max-width: none; }
+  .answer .kit-write { border-right: 2px dashed var(--edge); border-bottom: 0; }
+}
+
+/* ---------- the model page and the lines to say, opened on purpose while playing ---------- */
+.paper {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 2px dashed var(--edge);
+  border-radius: var(--r-ctl);
+  background: var(--felt);
+}
+.paper li { display: grid; gap: 2px; min-width: 0; }
+.paper b { color: var(--suit-deep); font-size: var(--fs-1); }
+.paper span { overflow-wrap: anywhere; font-family: var(--font-display); font-weight: 600; line-height: 1.3; }
+.script { display: grid; gap: var(--sp-3); max-width: var(--measure); padding-left: 1.6em; list-style: decimal; }
+.script li { padding-left: 0.2em; line-height: 1.5; }
+.script li::marker { color: var(--suit-deep); font-weight: 700; }
